@@ -104,24 +104,25 @@ export function PetCatalogFilters({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EFEA] pt-3">
-        <div className="flex flex-nowrap items-center gap-2">
+        <div className="grid w-full min-w-0 grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:flex-nowrap">
           <Select<PetStatus | ''>
             ariaLabel="Статус сбора"
             value={status}
             onChange={onStatusChange}
             options={STATUS_OPTIONS}
-            className="w-[144px] shrink-0 sm:w-auto sm:min-w-[156px]"
-            buttonClassName="min-h-[42px] whitespace-nowrap font-medium"
+            className="min-w-0 sm:min-w-[156px]"
+            buttonClassName="min-h-[42px] px-2.5 text-[13px] font-medium whitespace-nowrap sm:px-3.5 sm:text-sm"
           />
 
-          <label className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border border-[#D4D0C7] bg-white px-3 text-sm font-medium text-[#141517] select-none transition-colors hover:bg-[#F7F6F2] sm:px-3.5">
+          <label className="inline-flex min-h-[42px] min-w-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#D4D0C7] bg-white px-2.5 text-[13px] font-medium text-[#141517] select-none transition-colors hover:bg-[#F7F6F2] sm:justify-start sm:px-3.5 sm:text-sm">
             <input
               type="checkbox"
               checked={urgentOnly}
               onChange={(e) => onUrgentChange(e.target.checked)}
-              className="h-4 w-4 accent-[#C81E1E]"
+              className="h-4 w-4 shrink-0 accent-[#C81E1E]"
             />
-            Только срочные
+            <span className="sm:hidden">Срочные</span>
+            <span className="hidden sm:inline">Только срочные</span>
           </label>
         </div>
 
