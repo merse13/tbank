@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "./font.css";
+
+@theme {
+  --color-brand: #ffdd2d;
+  --color-brand-hover: #f5cf1b;
+  --color-ink: #141517;
+  --color-ink-muted: #5c6066;
+  --color-surface: #f7f6f2;
+  --color-card: #ffffff;
+  --color-line: #e6e3dc;
+  --color-positive: #15803d;
+  --color-urgent: #c81e1e;
+}
+
+@layer base {
+  html {
+    font-family: "Golos Text", "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #141517;
+    outline-offset: 2px;
+  }
+}
+
+.ts-title {
+  font-family: "Golos Text", "Public Sans", system-ui, sans-serif;
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
