@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Download, Plus } from 'lucide-react'
 import { ApiError } from '@/shared/api'
 import { useToast } from '@/shared/lib'
-import { EmptyState, ErrorBanner } from '@/shared/ui'
+import { EmptyState, ErrorBanner, Select } from '@/shared/ui'
 import { getPets, type Pet } from '@/entities/pet'
 import {
   DonationRow,
@@ -19,6 +19,14 @@ import { AddExpenseModal } from '@/features/add-expense'
 import { FinancialSummary } from '@/widgets/financial-summary'
 import { ExpenseBreakdown } from '@/widgets/expense-breakdown'
 import { ExpenseLedger } from '@/widgets/expense-ledger'
+
+const EXPENSE_CATEGORY_FILTERS: { value: ExpenseCategory; label: string }[] = [
+  { value: 'medical', label: 'Лечение' },
+  { value: 'food', label: 'Корм' },
+  { value: 'shelter', label: 'Передержка' },
+  { value: 'sterilization', label: 'Стерилизация' },
+  { value: 'other', label: 'Другое' },
+]
 
 export function ReportsPage() {
   const { showToast } = useToast()
@@ -138,44 +146,70 @@ export function ReportsPage() {
       <ExpenseBreakdown breakdown={breakdown} totalSpent={totalSpent} />
 
       <section className="space-y-4">
-        <div
-          role="tablist"
-          aria-label="Реестры операций"
-          className="inline-flex rounded-xl bg-[#ECEAE4] p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSection === 'expenses'}
-            onClick={() => setActiveSection('expenses')}
-            className={`min-h-[38px] rounded-lg px-4 text-sm font-medium transition-colors ${
-              activeSection === 'expenses'
-                ? 'bg-white text-[#141517] shadow-xs'
-                : 'text-[#5C6066] hover:text-[#141517]'
-            }`}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="Реестры операций"
+            className="inline-flex shrink-0 rounded-xl bg-[#ECEAE4] p-1"
           >
-            Реестр расходов ({expenses.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSection === 'donations'}
-            onClick={() => setActiveSection('donations')}
-            className={`min-h-[38px] rounded-lg px-4 text-sm font-medium transition-colors ${
-              activeSection === 'donations'
-                ? 'bg-white text-[#141517] shadow-xs'
-                : 'text-[#5C6066] hover:text-[#141517]'
-            }`}
-          >
-            Последние пожертвования ({donations.length})
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSection === 'expenses'}
+              onClick={() => setActiveSection('expenses')}
+              className={`min-h-[38px] whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors sm:px-4 ${
+                activeSection === 'expenses'
+                  ? 'bg-white text-[#141517] shadow-xs'
+                  : 'text-[#5C6066] hover:text-[#141517]'
+              }`}
+            >
+              Расходы ({expenses.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSection === 'donations'}
+              onClick={() => setActiveSection('donations')}
+              className={`min-h-[38px] whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors sm:px-4 ${
+                activeSection === 'donations'
+                  ? 'bg-white text-[#141517] shadow-xs'
+                  : 'text-[#5C6066] hover:text-[#141517]'
+              }`}
+            >
+              <span className="sm:hidden">Донаты</span>
+              <span className="hidden sm:inline">Пожертвования</span> (
+              {donations.length})
+            </button>
+          </div>
+
+          {activeSection === 'expenses' && (
+            <div className="flex items-center gap-2.5">
+              <Select<ExpenseCategory | ''>
+                id="expense-category-filter"
+                ariaLabel="Фильтр расходов по категориям"
+                placeholder="Фильтр"
+                value={selectedCategory}
+                onChange={setSelectedCategory}
+                options={EXPENSE_CATEGORY_FILTERS}
+                className="min-w-[116px] sm:min-w-[172px]"
+                buttonClassName="font-medium min-h-[42px]"
+              />
+              {selectedCategory && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory('')}
+                  className="shrink-0 text-sm font-medium text-[#5C6066] underline decoration-[#D4D0C7] underline-offset-4 transition-colors hover:text-[#141517] hover:decoration-[#141517]"
+                >
+                  Сбросить
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {activeSection === 'expenses' ? (
           <ExpenseLedger
             expenses={expenses}
-            selectedCategory={selectedCategory}
-            onCategoryChange={setSelectedCategory}
             loading={loadingExpenses}
           />
         ) : donations.length === 0 ? (

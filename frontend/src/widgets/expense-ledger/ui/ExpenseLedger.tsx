@@ -2,72 +2,29 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Receipt } from 'lucide-react'
 import { formatBYN, formatDate } from '@/shared/lib'
-import { EmptyState, ReceiptLightbox, Select } from '@/shared/ui'
-import {
-  CATEGORY_LABELS,
-  type ExpenseCategory,
-  type ExpenseWithPet,
-} from '@/entities/expense'
+import { EmptyState, ReceiptLightbox } from '@/shared/ui'
+import { CATEGORY_LABELS, type ExpenseWithPet } from '@/entities/expense'
 
 interface ExpenseLedgerProps {
   expenses: ExpenseWithPet[]
-  selectedCategory: ExpenseCategory | ''
-  onCategoryChange: (cat: ExpenseCategory | '') => void
   loading: boolean
 }
 
-const CATEGORY_FILTERS: { value: ExpenseCategory; label: string }[] = [
-  { value: 'medical', label: 'Лечение' },
-  { value: 'food', label: 'Корм' },
-  { value: 'shelter', label: 'Передержка' },
-  { value: 'sterilization', label: 'Стерилизация' },
-  { value: 'other', label: 'Другое' },
-]
-
-export function ExpenseLedger({
-  expenses,
-  selectedCategory,
-  onCategoryChange,
-  loading,
-}: ExpenseLedgerProps) {
+export function ExpenseLedger({ expenses, loading }: ExpenseLedgerProps) {
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null)
 
   const filteredTotal = expenses.reduce((sum, item) => sum + item.amount, 0)
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Select<ExpenseCategory | ''>
-            id="expense-category-filter"
-            ariaLabel="Фильтр расходов по категориям"
-            placeholder="Фильтр"
-            value={selectedCategory}
-            onChange={onCategoryChange}
-            options={CATEGORY_FILTERS}
-            className="min-w-[180px]"
-            buttonClassName="font-medium"
-          />
-          {selectedCategory && (
-            <button
-              type="button"
-              onClick={() => onCategoryChange('')}
-              className="text-sm font-medium text-[#5C6066] underline decoration-[#D4D0C7] underline-offset-4 transition-colors hover:text-[#141517] hover:decoration-[#141517]"
-            >
-              Сбросить
-            </button>
-          )}
-        </div>
-
-        {!loading && expenses.length > 0 && (
-          <p className="text-xs text-[#5C6066] tabular-nums">
-            По выборке:{' '}
-            <strong className="font-semibold text-[#141517]">
-              {formatBYN(filteredTotal)}
-            </strong>
-          </p>
-        )}
-      </div>
+    <div className="space-y-3">
+      {!loading && expenses.length > 0 && (
+        <p className="text-right text-xs text-[#5C6066] tabular-nums">
+          По выборке:{' '}
+          <strong className="font-semibold text-[#141517]">
+            {formatBYN(filteredTotal)}
+          </strong>
+        </p>
+      )}
 
       {loading ? (
         <div className="space-y-2 rounded-2xl border border-[#E6E3DC] bg-white p-4 animate-pulse">
