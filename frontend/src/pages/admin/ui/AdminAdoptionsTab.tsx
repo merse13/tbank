@@ -31,7 +31,6 @@ interface AdminAdoptionsTabProps {
 
 export function AdminAdoptionsTab({
   token,
-  pets,
   statusFilter,
   petIdFilter,
   onStatusFilterChange,
@@ -213,20 +212,6 @@ export function AdminAdoptionsTab({
             )}
           </div>
         </div>
-
-        <Select
-          ariaLabel="Фильтр по питомцу"
-          value={petIdFilter}
-          onChange={onPetIdFilterChange}
-          className="w-full sm:w-64"
-          options={[
-            { value: '', label: 'Все питомцы' },
-            ...pets.map((p) => ({
-              value: String(p.id),
-              label: p.name,
-            })),
-          ]}
-        />
       </div>
 
       {error && <ErrorBanner message={error} onRetry={loadItems} />}
