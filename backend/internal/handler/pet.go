@@ -12,7 +12,7 @@ type petHandler struct {
 	service *service.PetService
 }
 
-func (h *petHandler) list(w http.ResponseWriter, r *http.Request) {
+func parsePetFilter(r *http.Request) (model.PetFilter, string, bool) {
 	query := r.URL.Query()
 	filter := model.PetFilter{
 		Species: query.Get("species"),
@@ -30,9 +30,17 @@ func (h *petHandler) list(w http.ResponseWriter, r *http.Request) {
 			v := false
 			filter.Urgent = &v
 		default:
-			writeError(w, http.StatusBadRequest, model.ErrCodeValidation, "urgent must be true or false")
-			return
+			return model.PetFilter{}, "urgent must be true or false", false
 		}
+	}
+	return filter, "", true
+}
+
+func (h *petHandler) list(w http.ResponseWriter, r *http.Request) {
+	filter, errMsg, ok := parsePetFilter(r)
+	if !ok {
+		writeError(w, http.StatusBadRequest, model.ErrCodeValidation, errMsg)
+		return
 	}
 
 	items, err := h.service.List(r.Context(), filter)

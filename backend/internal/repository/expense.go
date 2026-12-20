@@ -10,6 +10,9 @@ import (
 	"github.com/merse13/tbank/backend/internal/model"
 )
 
+// ErrExpenseNotFound is returned when an expense ID does not exist.
+var ErrExpenseNotFound = errors.New("expense not found")
+
 // ExpenseRepository handles parameterized SQL operations for expenses.
 type ExpenseRepository struct {
 	db      *sql.DB
@@ -243,4 +246,131 @@ func scanExpenseWithPet(s scanner) (model.ExpenseWithPet, error) {
 		item.PetName = &v
 	}
 	return item, nil
+}
+
+// GetByID returns a single expense by ID, or (nil, nil) if not found.
+func (r *ExpenseRepository) GetByID(ctx context.Context, q Querier, id int64) (*model.Expense, error) {
+	if q == nil {
+		q = r.db
+	}
+	var e model.Expense
+	var nullablePetID sql.NullInt64
+	err := q.QueryRowContext(
+		ctx,
+		`SELECT id, pet_id, category, title, amount, receipt_url, spent_at, created_at
+		FROM expenses
+		WHERE id = ?`,
+		id,
+	).Scan(
+		&e.ID,
+		&nullablePetID,
+		&e.Category,
+		&e.Title,
+		&e.Amount,
+		&e.ReceiptURL,
+		&e.SpentAt,
+		&e.CreatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get expense %d: %w", id, err)
+	}
+	if nullablePetID.Valid {
+		v := nullablePetID.Int64
+		e.PetID = &v
+	}
+	return &e, nil
+}
+
+// Update atomically updates an expense, validates optional pet_id existence, and refreshes summary.
+func (r *ExpenseRepository) Update(ctx context.Context, expense model.Expense) (ExpenseResult, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return ExpenseResult{}, fmt.Errorf("begin update expense tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if expense.PetID != nil {
+		exists, err := r.pets.Exists(ctx, tx, *expense.PetID)
+		if err != nil {
+			return ExpenseResult{}, err
+		}
+		if !exists {
+			return ExpenseResult{}, ErrPetNotFound
+		}
+	}
+
+	var petIDArg any
+	if expense.PetID != nil {
+		petIDArg = *expense.PetID
+	}
+
+	res, err := tx.ExecContext(
+		ctx,
+		`UPDATE expenses
+		SET pet_id = ?, category = ?, title = ?, amount = ?, receipt_url = ?, spent_at = ?
+		WHERE id = ?`,
+		petIDArg,
+		expense.Category,
+		expense.Title,
+		expense.Amount,
+		expense.ReceiptURL,
+		expense.SpentAt,
+		expense.ID,
+	)
+	if err != nil {
+		return ExpenseResult{}, fmt.Errorf("update expense %d: %w", expense.ID, err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return ExpenseResult{}, fmt.Errorf("rows affected for expense %d update: %w", expense.ID, err)
+	}
+	if affected == 0 {
+		return ExpenseResult{}, ErrExpenseNotFound
+	}
+
+	updated, err := getExpenseWithPet(ctx, tx, expense.ID)
+	if err != nil {
+		return ExpenseResult{}, err
+	}
+	summary, err := r.summary.Get(ctx, tx)
+	if err != nil {
+		return ExpenseResult{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return ExpenseResult{}, fmt.Errorf("commit update expense tx: %w", err)
+	}
+	return ExpenseResult{Expense: updated, Summary: summary}, nil
+}
+
+// DeleteAtomic removes an expense and returns the refreshed global summary.
+func (r *ExpenseRepository) DeleteAtomic(ctx context.Context, id int64) (model.Summary, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return model.Summary{}, fmt.Errorf("begin delete expense tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	res, err := tx.ExecContext(ctx, "DELETE FROM expenses WHERE id = ?", id)
+	if err != nil {
+		return model.Summary{}, fmt.Errorf("delete expense %d: %w", id, err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return model.Summary{}, fmt.Errorf("rows affected for delete expense %d: %w", id, err)
+	}
+	if affected == 0 {
+		return model.Summary{}, ErrExpenseNotFound
+	}
+
+	summary, err := r.summary.Get(ctx, tx)
+	if err != nil {
+		return model.Summary{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return model.Summary{}, fmt.Errorf("commit delete expense tx: %w", err)
+	}
+	return summary, nil
 }

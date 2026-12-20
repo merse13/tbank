@@ -64,6 +64,18 @@ func isValidCategory(s string) bool {
 	}
 }
 
+func isValidAdoptionStatus(s string) bool {
+	switch s {
+	case model.AdoptionStatusNew,
+		model.AdoptionStatusInReview,
+		model.AdoptionStatusApproved,
+		model.AdoptionStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 func validateRuneLength(field, value string, minLen, maxLen int) error {
 	length := utf8.RuneCountInString(value)
 	if length < minLen || length > maxLen {

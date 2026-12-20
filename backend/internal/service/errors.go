@@ -32,3 +32,27 @@ func notFoundError(message string) *AppError {
 		Message: message,
 	}
 }
+
+func unauthorizedError(message string) *AppError {
+	return &AppError{
+		Status:  http.StatusUnauthorized,
+		Code:    model.ErrCodeUnauthorized,
+		Message: message,
+	}
+}
+
+func conflictError(message string) *AppError {
+	return &AppError{
+		Status:  http.StatusConflict,
+		Code:    model.ErrCodeConflict,
+		Message: message,
+	}
+}
+
+func adminDisabledError(message string) *AppError {
+	return &AppError{
+		Status:  http.StatusServiceUnavailable,
+		Code:    model.ErrCodeAdminDisabled,
+		Message: message,
+	}
+}

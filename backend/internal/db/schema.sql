@@ -41,5 +41,15 @@ CREATE TABLE IF NOT EXISTS adoption_requests (
     applicant_name TEXT NOT NULL,
     contact TEXT NOT NULL,
     message TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new', 'in_review', 'approved', 'rejected')),
+    admin_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    token_hash TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
     created_at TEXT NOT NULL
 );

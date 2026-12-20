@@ -36,10 +36,17 @@ func main() {
 		}
 	}()
 
+	if cfg.AdminPassword == "" {
+		slog.Warn("admin API is disabled because ADMIN_PASSWORD is not set")
+	}
+
 	httpHandler := handler.NewHandler(handler.Dependencies{
-		DB:          sqlDB,
-		UploadDir:   cfg.UploadDir,
-		CORSOrigins: cfg.CORSOrigins,
+		DB:              sqlDB,
+		UploadDir:       cfg.UploadDir,
+		CORSOrigins:     cfg.CORSOrigins,
+		AdminUsername:   cfg.AdminUsername,
+		AdminPassword:   cfg.AdminPassword,
+		AdminSessionTTL: cfg.AdminSessionTTL,
 	})
 
 	srv := &http.Server{

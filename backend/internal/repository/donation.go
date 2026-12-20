@@ -15,6 +15,9 @@ var ErrPetNotFound = errors.New("pet not found")
 // ErrPetClosed is returned when a donation targets an already closed fundraiser.
 var ErrPetClosed = errors.New("fundraiser is already closed")
 
+// ErrDonationNotFound is returned when a donation ID does not exist.
+var ErrDonationNotFound = errors.New("donation not found")
+
 // DonationRepository handles donation queries and atomic donation transactions.
 type DonationRepository struct {
 	db      *sql.DB
@@ -235,4 +238,133 @@ func (r *DonationRepository) ListWithPet(
 		return nil, fmt.Errorf("iterate donations feed: %w", err)
 	}
 	return items, nil
+}
+
+// DeleteDonationResult contains the updated pet and global summary after deleting a donation.
+type DeleteDonationResult struct {
+	Pet     model.Pet
+	Summary model.Summary
+}
+
+// ListAdminWithPet returns paginated donations joined with pet names and the total matching count.
+func (r *DonationRepository) ListAdminWithPet(
+	ctx context.Context,
+	limit, offset int,
+	petID *int64,
+) ([]model.DonationWithPet, int64, error) {
+	where := ""
+	countArgs := []any{}
+	if petID != nil {
+		where = " WHERE d.pet_id = ?"
+		countArgs = append(countArgs, *petID)
+	}
+
+	var total int64
+	if err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM donations d"+where, countArgs...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count donations: %w", err)
+	}
+
+	query := `
+		SELECT
+			d.id, d.pet_id, d.donor_name, d.is_anonymous,
+			d.amount, d.purpose, d.message, d.created_at, p.name
+		FROM donations d
+		JOIN pets p ON p.id = d.pet_id` + where + " ORDER BY d.created_at DESC, d.id DESC LIMIT ? OFFSET ?"
+
+	args := append(append([]any{}, countArgs...), limit, offset)
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("query admin donations: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	items := []model.DonationWithPet{}
+	for rows.Next() {
+		var item model.DonationWithPet
+		var anonInt int
+		if err := rows.Scan(
+			&item.ID,
+			&item.PetID,
+			&item.DonorName,
+			&anonInt,
+			&item.Amount,
+			&item.Purpose,
+			&item.Message,
+			&item.CreatedAt,
+			&item.PetName,
+		); err != nil {
+			return nil, 0, fmt.Errorf("scan admin donation row: %w", err)
+		}
+		item.IsAnonymous = anonInt == 1
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("iterate admin donations: %w", err)
+	}
+	return items, total, nil
+}
+
+// DeleteAtomic removes a donation, decrements pets.collected_amount, reopens the fundraiser
+// if it had been closed and falls below goal_amount, and returns updated pet and summary.
+func (r *DonationRepository) DeleteAtomic(ctx context.Context, id int64) (DeleteDonationResult, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return DeleteDonationResult{}, fmt.Errorf("begin delete donation tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var petID, amount int64
+	err = tx.QueryRowContext(
+		ctx,
+		"SELECT pet_id, amount FROM donations WHERE id = ?",
+		id,
+	).Scan(&petID, &amount)
+	if errors.Is(err, sql.ErrNoRows) {
+		return DeleteDonationResult{}, ErrDonationNotFound
+	}
+	if err != nil {
+		return DeleteDonationResult{}, fmt.Errorf("select donation %d for delete: %w", id, err)
+	}
+
+	if _, err := tx.ExecContext(ctx, "DELETE FROM donations WHERE id = ?", id); err != nil {
+		return DeleteDonationResult{}, fmt.Errorf("delete donation %d: %w", id, err)
+	}
+
+	if _, err := tx.ExecContext(
+		ctx,
+		`UPDATE pets
+		SET collected_amount = MAX(0, collected_amount - ?),
+			status = CASE
+				WHEN status = 'closed' AND MAX(0, collected_amount - ?) < goal_amount THEN 'open'
+				ELSE status
+			END
+		WHERE id = ?`,
+		amount,
+		amount,
+		petID,
+	); err != nil {
+		return DeleteDonationResult{}, fmt.Errorf("decrement pet %d collected amount: %w", petID, err)
+	}
+
+	updatedPet, err := r.pets.GetByID(ctx, tx, petID)
+	if err != nil {
+		return DeleteDonationResult{}, err
+	}
+	if updatedPet == nil {
+		return DeleteDonationResult{}, ErrPetNotFound
+	}
+
+	summary, err := r.summary.Get(ctx, tx)
+	if err != nil {
+		return DeleteDonationResult{}, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return DeleteDonationResult{}, fmt.Errorf("commit delete donation tx: %w", err)
+	}
+
+	return DeleteDonationResult{
+		Pet:     *updatedPet,
+		Summary: summary,
+	}, nil
 }

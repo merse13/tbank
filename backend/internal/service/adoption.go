@@ -53,3 +53,72 @@ func (s *AdoptionService) Create(
 	}
 	return result, nil
 }
+
+// List validates filters and returns adoption requests with pet names for the admin queue.
+func (s *AdoptionService) List(
+	ctx context.Context,
+	filter model.AdoptionFilter,
+) ([]model.AdoptionRequestWithPet, error) {
+	filter.Status = strings.TrimSpace(filter.Status)
+	filter.Query = strings.TrimSpace(filter.Query)
+
+	if filter.Status != "" && !isValidAdoptionStatus(filter.Status) {
+		return nil, validationError("status must be one of: new, in_review, approved, rejected")
+	}
+	if filter.PetID != nil && *filter.PetID <= 0 {
+		return nil, validationError("pet_id must be a positive integer")
+	}
+	return s.adoptions.ListWithPet(ctx, filter)
+}
+
+// Update validates and applies a partial update to an adoption request's workflow status or admin note.
+func (s *AdoptionService) Update(
+	ctx context.Context,
+	id int64,
+	req model.UpdateAdoptionRequest,
+) (model.AdoptionRequestWithPet, error) {
+	if req.Status == nil && req.AdminNote == nil {
+		return model.AdoptionRequestWithPet{}, validationError("at least one of status or admin_note must be provided")
+	}
+
+	existing, err := s.adoptions.GetWithPetByID(ctx, nil, id)
+	if err != nil {
+		return model.AdoptionRequestWithPet{}, err
+	}
+	if existing == nil {
+		return model.AdoptionRequestWithPet{}, notFoundError("Adoption request not found")
+	}
+
+	status := existing.Status
+	if req.Status != nil {
+		status = strings.TrimSpace(*req.Status)
+		if !isValidAdoptionStatus(status) {
+			return model.AdoptionRequestWithPet{}, validationError(
+				"status must be one of: new, in_review, approved, rejected",
+			)
+		}
+	}
+
+	adminNote := existing.AdminNote
+	if req.AdminNote != nil {
+		adminNote = strings.TrimSpace(*req.AdminNote)
+		if err := validateMaxRuneLength("admin_note", adminNote, 500); err != nil {
+			return model.AdoptionRequestWithPet{}, err
+		}
+	}
+
+	updated, err := s.adoptions.Update(ctx, id, status, adminNote, nowRFC3339UTC())
+	if errors.Is(err, repository.ErrAdoptionRequestNotFound) {
+		return model.AdoptionRequestWithPet{}, notFoundError("Adoption request not found")
+	}
+	return updated, err
+}
+
+// Delete removes an adoption request by ID.
+func (s *AdoptionService) Delete(ctx context.Context, id int64) error {
+	err := s.adoptions.Delete(ctx, id)
+	if errors.Is(err, repository.ErrAdoptionRequestNotFound) {
+		return notFoundError("Adoption request not found")
+	}
+	return err
+}

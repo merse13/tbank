@@ -1,5 +1,10 @@
 package model
 
+import (
+	"bytes"
+	"encoding/json"
+)
+
 // Species enum values.
 const (
 	SpeciesCat   = "cat"
@@ -22,13 +27,24 @@ const (
 	CategoryOther         = "other"
 )
 
+// Adoption request status enum values.
+const (
+	AdoptionStatusNew      = "new"
+	AdoptionStatusInReview = "in_review"
+	AdoptionStatusApproved = "approved"
+	AdoptionStatusRejected = "rejected"
+)
+
 // Standard API error codes.
 const (
 	ErrCodeValidation           = "VALIDATION_ERROR"
+	ErrCodeUnauthorized         = "UNAUTHORIZED"
 	ErrCodeNotFound             = "NOT_FOUND"
+	ErrCodeConflict             = "CONFLICT"
 	ErrCodePayloadTooLarge      = "PAYLOAD_TOO_LARGE"
 	ErrCodeUnsupportedMediaType = "UNSUPPORTED_MEDIA_TYPE"
 	ErrCodeInternal             = "INTERNAL_ERROR"
+	ErrCodeAdminDisabled        = "ADMIN_DISABLED"
 )
 
 // AnonymousDonorName is persisted when is_anonymous is true.
@@ -93,7 +109,113 @@ type AdoptionRequest struct {
 	ApplicantName string `json:"applicant_name"`
 	Contact       string `json:"contact"`
 	Message       string `json:"message"`
+	Status        string `json:"status"`
+	AdminNote     string `json:"admin_note"`
 	CreatedAt     string `json:"created_at"`
+	UpdatedAt     string `json:"updated_at"`
+}
+
+// AdoptionRequestWithPet extends AdoptionRequest with the linked pet name for admin queues.
+type AdoptionRequestWithPet struct {
+	AdoptionRequest
+	PetName string `json:"pet_name"`
+}
+
+// AdminPetItem extends Pet with admin operational counters.
+type AdminPetItem struct {
+	Pet
+	DonationsCount        int64 `json:"donations_count"`
+	ExpensesTotal         int64 `json:"expenses_total"`
+	AdoptionRequestsCount int64 `json:"adoption_requests_count"`
+	AdoptionNewCount      int64 `json:"adoption_new_count"`
+}
+
+// AdoptionStatusCounts groups adoption request totals by workflow status.
+type AdoptionStatusCounts struct {
+	New      int64 `json:"new"`
+	InReview int64 `json:"in_review"`
+	Approved int64 `json:"approved"`
+	Rejected int64 `json:"rejected"`
+}
+
+// AdminOverview bundles public summary metrics with admin operational counters.
+type AdminOverview struct {
+	Summary                  Summary              `json:"summary"`
+	PetsOpen                 int64                `json:"pets_open"`
+	PetsUrgentOpen           int64                `json:"pets_urgent_open"`
+	ExpensesCount            int64                `json:"expenses_count"`
+	AdoptionRequestsTotal    int64                `json:"adoption_requests_total"`
+	AdoptionRequestsByStatus AdoptionStatusCounts `json:"adoption_requests_by_status"`
+}
+
+// AdminSession represents an authenticated admin session persisted in SQLite.
+type AdminSession struct {
+	Username  string `json:"username"`
+	ExpiresAt string `json:"expires_at"`
+}
+
+// AdminLoginRequest is the payload for POST /api/admin/login.
+type AdminLoginRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+// OptionalInt64 distinguishes an omitted JSON field from an explicit null or integer value.
+type OptionalInt64 struct {
+	Set   bool
+	Value *int64
+}
+
+// UnmarshalJSON tracks field presence so PATCH can explicitly clear nullable foreign keys.
+func (o *OptionalInt64) UnmarshalJSON(data []byte) error {
+	o.Set = true
+	trimmed := bytes.TrimSpace(data)
+	if bytes.Equal(trimmed, []byte("null")) {
+		o.Value = nil
+		return nil
+	}
+	var v int64
+	if err := json.Unmarshal(trimmed, &v); err != nil {
+		return err
+	}
+	o.Value = &v
+	return nil
+}
+
+// UpdatePetRequest is the partial-update payload for PATCH /api/admin/pets/{id}.
+type UpdatePetRequest struct {
+	Name        *string `json:"name"`
+	Species     *string `json:"species"`
+	Age         *string `json:"age"`
+	ShelterName *string `json:"shelter_name"`
+	Description *string `json:"description"`
+	PhotoURL    *string `json:"photo_url"`
+	GoalAmount  *int64  `json:"goal_amount"`
+	IsUrgent    *bool   `json:"is_urgent"`
+	Status      *string `json:"status"`
+}
+
+// UpdateExpenseRequest is the partial-update payload for PATCH /api/admin/expenses/{id}.
+type UpdateExpenseRequest struct {
+	PetID      OptionalInt64 `json:"pet_id"`
+	Category   *string       `json:"category"`
+	Title      *string       `json:"title"`
+	Amount     *int64        `json:"amount"`
+	ReceiptURL *string       `json:"receipt_url"`
+	SpentAt    *string       `json:"spent_at"`
+}
+
+// UpdateAdoptionRequest is the partial-update payload for PATCH /api/admin/adoption-requests/{id}.
+type UpdateAdoptionRequest struct {
+	Status    *string `json:"status"`
+	AdminNote *string `json:"admin_note"`
+}
+
+// AdoptionFilter specifies optional filters for listing adoption requests in the admin panel.
+type AdoptionFilter struct {
+	Status string
+	PetID  *int64
+	Query  string
 }
 
 // CategoryTotal represents total expenses for a single category.

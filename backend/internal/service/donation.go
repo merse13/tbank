@@ -10,8 +10,10 @@ import (
 )
 
 const (
-	defaultDonationsLimit = 20
-	maxDonationsLimit     = 100
+	defaultDonationsLimit      = 20
+	maxDonationsLimit          = 100
+	defaultAdminDonationsLimit = 50
+	maxAdminDonationsLimit     = 500
 )
 
 // DonationService implements validation and business rules for donations.
@@ -84,4 +86,37 @@ func (s *DonationService) List(
 		return nil, validationError("pet_id must be a positive integer")
 	}
 	return s.donations.ListWithPet(ctx, limit, petID)
+}
+
+// ListAdmin returns paginated donations joined with pet names and total matching count.
+func (s *DonationService) ListAdmin(
+	ctx context.Context,
+	limit, offset int,
+	petID *int64,
+) ([]model.DonationWithPet, int64, error) {
+	if limit == 0 {
+		limit = defaultAdminDonationsLimit
+	}
+	if limit < 1 || limit > maxAdminDonationsLimit {
+		return nil, 0, validationError("limit must be between 1 and 500")
+	}
+	if offset < 0 {
+		return nil, 0, validationError("offset must be 0 or greater")
+	}
+	if petID != nil && *petID <= 0 {
+		return nil, 0, validationError("pet_id must be a positive integer")
+	}
+	return s.donations.ListAdminWithPet(ctx, limit, offset, petID)
+}
+
+// Delete removes a donation atomically and adjusts the pet's collected_amount/status and global summary.
+func (s *DonationService) Delete(ctx context.Context, id int64) (repository.DeleteDonationResult, error) {
+	res, err := s.donations.DeleteAtomic(ctx, id)
+	if errors.Is(err, repository.ErrDonationNotFound) {
+		return repository.DeleteDonationResult{}, notFoundError("Donation not found")
+	}
+	if errors.Is(err, repository.ErrPetNotFound) {
+		return repository.DeleteDonationResult{}, notFoundError("Pet not found")
+	}
+	return res, err
 }

@@ -79,6 +79,9 @@ Configured via `.env` or shell environment (see `.env.example`):
 | `DB_PATH` | `./data/daylapu.db` | Path to persistent SQLite database file |
 | `UPLOAD_DIR` | `./uploads` | Directory for uploaded pet photos and receipts |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed CORS origins (comma-separated) |
+| `ADMIN_USERNAME` | `admin` | Admin API login username |
+| `ADMIN_PASSWORD` | `""` (disabled) | Admin API password (required to enable `/api/admin/*`) |
+| `ADMIN_SESSION_TTL` | `24h` | Admin bearer session TTL |
 | `VITE_API_URL` | `/api` | Frontend API base path |
 | `VITE_CURRENCY` | `BYN` | Display currency code |
 
@@ -96,6 +99,7 @@ Configured via `.env` or shell environment (see `.env.example`):
 - `POST /api/expenses` - Add an expense entry to the transparency ledger
 - `GET /api/summary` - Live fundraising totals and expense breakdown by category
 - `GET /api/reports/export.csv` - Download UTF-8 CSV financial report
+- `/api/admin/*` - Protected admin API (auth, overview, pets/expenses/donations/adoption-requests management). Full contract: [ADMIN_SPEC.md](ADMIN_SPEC.md) ([RU](ADMIN_SPEC_RU.md)).
 
 ## Verification Scenario
 
