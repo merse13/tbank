@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Download, Plus } from 'lucide-react'
+import { Download, Plus, X } from 'lucide-react'
 import { ApiError } from '@/shared/api'
 import { useToast } from '@/shared/lib'
 import { EmptyState, ErrorBanner, Select } from '@/shared/ui'
@@ -146,7 +146,7 @@ export function ReportsPage() {
       <ExpenseBreakdown breakdown={breakdown} totalSpent={totalSpent} />
 
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-nowrap items-center justify-between gap-2">
           <div
             role="tablist"
             aria-label="Реестры операций"
@@ -157,7 +157,7 @@ export function ReportsPage() {
               role="tab"
               aria-selected={activeSection === 'expenses'}
               onClick={() => setActiveSection('expenses')}
-              className={`min-h-[38px] whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors sm:px-4 ${
+              className={`min-h-[38px] whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium transition-colors sm:px-4 sm:text-sm ${
                 activeSection === 'expenses'
                   ? 'bg-white text-[#141517] shadow-xs'
                   : 'text-[#5C6066] hover:text-[#141517]'
@@ -170,7 +170,7 @@ export function ReportsPage() {
               role="tab"
               aria-selected={activeSection === 'donations'}
               onClick={() => setActiveSection('donations')}
-              className={`min-h-[38px] whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors sm:px-4 ${
+              className={`min-h-[38px] whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium transition-colors sm:px-4 sm:text-sm ${
                 activeSection === 'donations'
                   ? 'bg-white text-[#141517] shadow-xs'
                   : 'text-[#5C6066] hover:text-[#141517]'
@@ -183,7 +183,7 @@ export function ReportsPage() {
           </div>
 
           {activeSection === 'expenses' && (
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center justify-end gap-1.5">
               <Select<ExpenseCategory | ''>
                 id="expense-category-filter"
                 ariaLabel="Фильтр расходов по категориям"
@@ -191,16 +191,18 @@ export function ReportsPage() {
                 value={selectedCategory}
                 onChange={setSelectedCategory}
                 options={EXPENSE_CATEGORY_FILTERS}
-                className="min-w-[116px] sm:min-w-[172px]"
-                buttonClassName="font-medium min-h-[42px]"
+                className="min-w-0 flex-1 sm:flex-none sm:min-w-[172px]"
+                buttonClassName="min-h-[42px] px-2.5 text-[13px] font-medium sm:px-3.5 sm:text-sm"
               />
               {selectedCategory && (
                 <button
                   type="button"
                   onClick={() => setSelectedCategory('')}
-                  className="shrink-0 text-sm font-medium text-[#5C6066] underline decoration-[#D4D0C7] underline-offset-4 transition-colors hover:text-[#141517] hover:decoration-[#141517]"
+                  aria-label="Сбросить фильтр"
+                  title="Сбросить фильтр"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#5C6066] transition-colors hover:bg-[#ECEAE4] hover:text-[#141517] sm:h-[42px] sm:w-[42px]"
                 >
-                  Сбросить
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
             </div>
