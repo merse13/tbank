@@ -42,14 +42,17 @@ export function PetCard({ pet, actionSlot }: PetCardProps) {
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col p-5">
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
           <Link
             to={`/pets/${pet.id}`}
-            className="min-w-0 text-lg font-semibold leading-snug tracking-[-0.01em] text-[#141517] [overflow-wrap:anywhere] hover:underline hover:decoration-[#141517] hover:underline-offset-4"
+            className="min-w-0 max-w-full text-lg font-semibold leading-snug tracking-[-0.01em] text-[#141517] [overflow-wrap:anywhere] hover:underline hover:decoration-[#141517] hover:underline-offset-4"
           >
             {pet.name}
           </Link>
-          <span className="shrink-0 text-xs text-[#5C6066]">
+          <span
+            title={`${SPECIES_LABELS[pet.species]} · ${formatAge(pet.age)}`}
+            className="min-w-0 max-w-full truncate text-xs text-[#5C6066]"
+          >
             {SPECIES_LABELS[pet.species]} · {formatAge(pet.age)}
           </span>
         </div>
