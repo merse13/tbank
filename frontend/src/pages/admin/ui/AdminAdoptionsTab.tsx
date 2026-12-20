@@ -157,36 +157,8 @@ export function AdminAdoptionsTab({
   return (
     <div className="space-y-4">
       <div className="space-y-3 rounded-2xl border border-[#E6E3DC] bg-white p-4">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
-          <button
-            type="button"
-            onClick={() => onStatusFilterChange('')}
-            className={`min-h-[36px] shrink-0 rounded-xl px-3.5 text-sm font-medium transition-colors ${
-              statusFilter === ''
-                ? 'bg-[#141517] text-white'
-                : 'bg-[#F3F2EE] text-[#3F434A] hover:bg-[#E6E3DC]'
-            }`}
-          >
-            Все
-          </button>
-          {ADOPTION_STATUSES.map((status) => (
-            <button
-              key={status}
-              type="button"
-              onClick={() => onStatusFilterChange(status)}
-              className={`min-h-[36px] shrink-0 rounded-xl px-3.5 text-sm font-medium transition-colors ${
-                statusFilter === status
-                  ? 'bg-[#141517] text-white'
-                  : 'bg-[#F3F2EE] text-[#3F434A] hover:bg-[#E6E3DC]'
-              }`}
-            >
-              {ADOPTION_STATUS_LABELS[status]}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
+        <div className="flex flex-nowrap items-center gap-2">
+          <div className="relative min-w-0 flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#787C82]"
               aria-hidden="true"
@@ -210,20 +182,51 @@ export function AdminAdoptionsTab({
             )}
           </div>
 
-          <Select
-            ariaLabel="Фильтр по питомцу"
-            value={petIdFilter}
-            onChange={onPetIdFilterChange}
-            className="sm:w-64"
-            options={[
-              { value: '', label: 'Все питомцы' },
-              ...pets.map((p) => ({
-                value: String(p.id),
-                label: p.name,
-              })),
-            ]}
-          />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Select<AdoptionStatus | ''>
+              id="adoption-status-filter"
+              ariaLabel="Фильтр по статусу заявки"
+              placeholder="Фильтр"
+              value={statusFilter}
+              onChange={onStatusFilterChange}
+              menuAlign="right"
+              compactOnMobile
+              className={`w-[44px] sm:w-auto sm:min-w-[160px] ${
+                statusFilter ? 'hidden sm:block' : ''
+              }`}
+              buttonClassName="min-h-[44px] justify-center px-0 font-medium sm:justify-between sm:px-3.5"
+              options={ADOPTION_STATUSES.map((status) => ({
+                value: status,
+                label: ADOPTION_STATUS_LABELS[status],
+              }))}
+            />
+            {statusFilter && (
+              <button
+                type="button"
+                onClick={() => onStatusFilterChange('')}
+                aria-label="Сбросить фильтр статуса"
+                title="Сбросить фильтр статуса"
+                className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#141517] bg-white text-[#141517] transition-colors hover:bg-[#F3F2EE] sm:border-transparent sm:bg-transparent sm:text-[#5C6066] sm:hover:bg-[#ECEAE4] sm:hover:text-[#141517]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
+
+        <Select
+          ariaLabel="Фильтр по питомцу"
+          value={petIdFilter}
+          onChange={onPetIdFilterChange}
+          className="w-full sm:w-64"
+          options={[
+            { value: '', label: 'Все питомцы' },
+            ...pets.map((p) => ({
+              value: String(p.id),
+              label: p.name,
+            })),
+          ]}
+        />
       </div>
 
       {error && <ErrorBanner message={error} onRetry={loadItems} />}
