@@ -316,6 +316,7 @@ export function AdminPage() {
   const tabs: {
     id: AdminTab
     label: string
+    mobileLabel?: string
     icon: ReactNode
     badge?: number
   }[] = [
@@ -343,6 +344,7 @@ export function AdminPage() {
     {
       id: 'donations',
       label: 'Пожертвования',
+      mobileLabel: 'Донаты',
       icon: <Wallet className="h-4 w-4" aria-hidden="true" />,
     },
   ]
@@ -413,7 +415,7 @@ export function AdminPage() {
           aria-label="Разделы админ-панели"
           className="border-t border-[#F0EFEA] bg-white"
         >
-          <div className="no-scrollbar mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 sm:gap-5 sm:px-6">
+          <div className="mx-auto grid max-w-6xl grid-cols-5 px-1 sm:flex sm:items-center sm:gap-5 sm:px-6">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id
               return (
@@ -422,16 +424,32 @@ export function AdminPage() {
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative inline-flex h-12 shrink-0 items-center gap-1.5 px-2.5 text-sm font-medium transition-colors sm:px-1 ${
+                  className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium transition-colors sm:h-12 sm:shrink-0 sm:flex-row sm:gap-1.5 sm:px-1 sm:py-0 sm:text-sm ${
                     isActive
-                      ? 'text-[#141517] after:absolute after:right-0 after:bottom-0 after:left-0 after:h-[2px] after:bg-[#141517]'
+                      ? 'text-[#141517] after:absolute after:right-1 after:bottom-0 after:left-1 after:h-[2px] after:bg-[#141517] sm:after:right-0 sm:after:left-0'
                       : 'text-[#5C6066] hover:text-[#141517]'
                   }`}
                 >
-                  {tab.icon}
-                  <span>{tab.label}</span>
+                  <span className="relative flex items-center justify-center">
+                    {tab.icon}
+                    {typeof tab.badge === 'number' && (
+                      <span className="absolute -top-1.5 -right-2.5 rounded-full bg-[#FFDD2D] px-1 py-0.5 text-[9px] font-semibold leading-none text-[#141517] tabular-nums sm:hidden">
+                        {tab.badge}
+                      </span>
+                    )}
+                  </span>
+                  <span className="truncate max-w-full">
+                    {tab.mobileLabel ? (
+                      <>
+                        <span className="sm:hidden">{tab.mobileLabel}</span>
+                        <span className="hidden sm:inline">{tab.label}</span>
+                      </>
+                    ) : (
+                      tab.label
+                    )}
+                  </span>
                   {typeof tab.badge === 'number' && (
-                    <span className="ml-0.5 rounded-full bg-[#FFDD2D] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#141517] tabular-nums">
+                    <span className="ml-0.5 hidden rounded-full bg-[#FFDD2D] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#141517] tabular-nums sm:inline">
                       {tab.badge}
                     </span>
                   )}
