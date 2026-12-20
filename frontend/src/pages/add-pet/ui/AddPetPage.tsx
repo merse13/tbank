@@ -126,6 +126,7 @@ export function AddPetPage() {
         <div className="border-b border-[#ECEAE4] pb-5">
           <PhotoUploader
             value={photoUrl}
+            fallbackUrl={FALLBACK_PHOTOS[species]}
             onChange={(url) => {
               setPhotoUrl(url)
               setFieldErrors((prev) => ({ ...prev, photo_url: undefined }))
