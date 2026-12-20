@@ -16,8 +16,7 @@ interface ExpenseLedgerProps {
   loading: boolean
 }
 
-const CATEGORY_FILTERS: { value: ExpenseCategory | ''; label: string }[] = [
-  { value: '', label: 'Все' },
+const CATEGORY_FILTERS: { value: ExpenseCategory; label: string }[] = [
   { value: 'medical', label: 'Лечение' },
   { value: 'food', label: 'Корм' },
   { value: 'shelter', label: 'Передержка' },
@@ -38,22 +37,26 @@ export function ExpenseLedger({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <label
-            htmlFor="expense-category-filter"
-            className="shrink-0 text-sm font-medium text-[#5C6066]"
-          >
-            Фильтр
-          </label>
+        <div className="flex items-center gap-3">
           <Select<ExpenseCategory | ''>
             id="expense-category-filter"
             ariaLabel="Фильтр расходов по категориям"
+            placeholder="Фильтр"
             value={selectedCategory}
             onChange={onCategoryChange}
             options={CATEGORY_FILTERS}
             className="min-w-[180px]"
             buttonClassName="font-medium"
           />
+          {selectedCategory && (
+            <button
+              type="button"
+              onClick={() => onCategoryChange('')}
+              className="text-sm font-medium text-[#5C6066] underline decoration-[#D4D0C7] underline-offset-4 transition-colors hover:text-[#141517] hover:decoration-[#141517]"
+            >
+              Сбросить
+            </button>
+          )}
         </div>
 
         {!loading && expenses.length > 0 && (
