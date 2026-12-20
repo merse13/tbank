@@ -68,20 +68,12 @@ export function AppShell() {
             Дай лапу · Демо-версия платформы прозрачной помощи приютам.
             Оплата симулируется, реальное списание средств не производится.
           </p>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Link
-              to="/reports"
-              className="font-medium text-[#141517] underline decoration-[#D4D0C7] underline-offset-4 hover:decoration-[#141517]"
-            >
-              Открытый финансовый отчёт
-            </Link>
-            <Link
-              to="/admin"
-              className="font-medium text-[#5C6066] underline decoration-[#D4D0C7] underline-offset-4 hover:text-[#141517] hover:decoration-[#141517]"
-            >
-              Админ-панель
-            </Link>
-          </div>
+          <Link
+            to="/reports"
+            className="shrink-0 font-medium text-[#141517] underline decoration-[#D4D0C7] underline-offset-4 hover:decoration-[#141517]"
+          >
+            Открытый финансовый отчёт
+          </Link>
         </div>
       </footer>
 
