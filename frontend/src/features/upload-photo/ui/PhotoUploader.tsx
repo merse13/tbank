@@ -76,7 +76,6 @@ export function PhotoUploader({
             className="sr-only"
           />
         </label>
-        <span className="text-xs text-[#5C6066]">До 5 МБ · сохраняется на сервере</span>
       </div>
 
       {uploadError && <p className="text-xs text-[#C81E1E]">{uploadError}</p>}
