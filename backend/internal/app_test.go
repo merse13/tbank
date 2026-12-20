@@ -4,12 +4,20 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/binary"
 	"encoding/csv"
 	"encoding/json"
+	"hash/crc32"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
 	"io"
+	"math/rand"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -624,33 +632,113 @@ func TestUploadsAndPathTraversal(t *testing.T) {
 		return rec
 	}
 
-	// Valid PNG accepted and served back.
+	type uploadResp struct {
+		URL             string `json:"url"`
+		OriginalBytes   int64  `json:"original_bytes"`
+		CompressedBytes int64  `json:"compressed_bytes"`
+		Width           int    `json:"width"`
+		Height          int    `json:"height"`
+	}
+
+	// Valid small PNG accepted (passthrough) and served back.
 	okRec := upload("photo.png", pngBytes)
 	if okRec.Code != http.StatusCreated {
 		t.Fatalf("valid PNG upload status = %d, want 201: %s", okRec.Code, okRec.Body.String())
 	}
-	res := decodeBody[map[string]string](t, okRec)
-	if !strings.HasPrefix(res["url"], "/uploads/") || !strings.HasSuffix(res["url"], ".png") {
-		t.Fatalf("unexpected upload url: %q", res["url"])
+	res := decodeBody[uploadResp](t, okRec)
+	if !strings.HasPrefix(res.URL, "/uploads/") || !strings.HasSuffix(res.URL, ".png") {
+		t.Fatalf("unexpected upload url: %q", res.URL)
 	}
-	serveRec := doJSON(t, app.handler, http.MethodGet, res["url"], nil)
+	if res.Width != 1 || res.Height != 1 || res.OriginalBytes != int64(len(pngBytes)) {
+		t.Fatalf("unexpected small PNG metadata: %+v", res)
+	}
+	serveRec := doJSON(t, app.handler, http.MethodGet, res.URL, nil)
 	if serveRec.Code != http.StatusOK {
-		t.Fatalf("GET %s status = %d, want 200", res["url"], serveRec.Code)
+		t.Fatalf("GET %s status = %d, want 200", res.URL, serveRec.Code)
 	}
 	if !bytes.Equal(serveRec.Body.Bytes(), pngBytes) {
 		t.Fatalf("served bytes do not match uploaded PNG")
 	}
 
-	// Valid JPEG and WebP magic bytes accepted.
-	jpegBytes := []byte{0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01}
-	jpegRec := upload("photo.jpg", jpegBytes)
+	// Small valid JPEG accepted and kept as .jpg.
+	smallJPEG := encodeTestJPEG(t, makeNoisyRGBA(200, 150, 1), 85)
+	jpegRec := upload("photo.jpg", smallJPEG)
 	if jpegRec.Code != http.StatusCreated {
 		t.Fatalf("valid JPEG upload status = %d, want 201: %s", jpegRec.Code, jpegRec.Body.String())
 	}
-	webpBytes := []byte("RIFF\x1a\x00\x00\x00WEBPVP8 \x0e\x00\x00\x000\x01\x00\x9d\x01*\x01\x00\x01\x00\x02\x004%\xa4\x00\x03p\x00\xfe\xfb")
+	jpegRes := decodeBody[uploadResp](t, jpegRec)
+	if !strings.HasSuffix(jpegRes.URL, ".jpg") || jpegRes.Width != 200 || jpegRes.Height != 150 {
+		t.Fatalf("unexpected small JPEG metadata: %+v", jpegRes)
+	}
+
+	// Small valid WebP (<= 1.5 MB, <= 1600px) kept as .webp.
+	webpBytes := makeMinimalValidWebP()
 	webpRec := upload("photo.webp", webpBytes)
 	if webpRec.Code != http.StatusCreated {
 		t.Fatalf("valid WebP upload status = %d, want 201: %s", webpRec.Code, webpRec.Body.String())
+	}
+	webpRes := decodeBody[uploadResp](t, webpRec)
+	if !strings.HasSuffix(webpRes.URL, ".webp") {
+		t.Fatalf("expected small WebP to stay .webp, got %q", webpRes.URL)
+	}
+
+	// Large (>5 MB) noisy JPEG (2400x1800) succeeds, is resized to 1600x1200, and shrinks.
+	bigJPEG := encodeTestJPEG(t, makeNoisyRGBA(2400, 1800, 42), 100)
+	if len(bigJPEG) <= 5<<20 {
+		t.Fatalf("expected synthetic big JPEG > 5 MB, got %d bytes", len(bigJPEG))
+	}
+	bigJPEGRec := upload("phone.jpg", bigJPEG)
+	if bigJPEGRec.Code != http.StatusCreated {
+		t.Fatalf("large JPEG upload status = %d, want 201: %s", bigJPEGRec.Code, bigJPEGRec.Body.String())
+	}
+	bigJPEGRes := decodeBody[uploadResp](t, bigJPEGRec)
+	if !strings.HasSuffix(bigJPEGRes.URL, ".jpg") {
+		t.Fatalf("expected compressed JPEG url, got %q", bigJPEGRes.URL)
+	}
+	if bigJPEGRes.Width != 1600 || bigJPEGRes.Height != 1200 {
+		t.Fatalf("expected resized 1600x1200, got %dx%d", bigJPEGRes.Width, bigJPEGRes.Height)
+	}
+	if bigJPEGRes.CompressedBytes >= bigJPEGRes.OriginalBytes {
+		t.Fatalf("expected compression: compressed=%d >= original=%d", bigJPEGRes.CompressedBytes, bigJPEGRes.OriginalBytes)
+	}
+
+	// Large opaque PNG (2000x1000) is converted to .jpg and resized to 1600x800.
+	opaquePNG := encodeTestPNG(t, makeNoisyRGBA(2000, 1000, 7))
+	opaqueRec := upload("screenshot.png", opaquePNG)
+	if opaqueRec.Code != http.StatusCreated {
+		t.Fatalf("opaque PNG upload status = %d, want 201: %s", opaqueRec.Code, opaqueRec.Body.String())
+	}
+	opaqueRes := decodeBody[uploadResp](t, opaqueRec)
+	if !strings.HasSuffix(opaqueRes.URL, ".jpg") || opaqueRes.Width != 1600 || opaqueRes.Height != 800 {
+		t.Fatalf("expected opaque PNG -> 1600x800 .jpg, got %+v", opaqueRes)
+	}
+	if opaqueRes.CompressedBytes >= opaqueRes.OriginalBytes {
+		t.Fatalf("expected opaque PNG compression: compressed=%d >= original=%d", opaqueRes.CompressedBytes, opaqueRes.OriginalBytes)
+	}
+
+	// Large transparent PNG (2000x1000) stays .png, is resized to 1600x800, keeps alpha.
+	transparentImg := image.NewNRGBA(image.Rect(0, 0, 2000, 1000))
+	transparentImg.SetNRGBA(10, 10, color.NRGBA{R: 255, G: 0, B: 0, A: 128})
+	transparentPNG := encodeTestPNG(t, transparentImg)
+	transRec := upload("sticker.png", transparentPNG)
+	if transRec.Code != http.StatusCreated {
+		t.Fatalf("transparent PNG upload status = %d, want 201: %s", transRec.Code, transRec.Body.String())
+	}
+	transRes := decodeBody[uploadResp](t, transRec)
+	if !strings.HasSuffix(transRes.URL, ".png") || transRes.Width != 1600 || transRes.Height != 800 {
+		t.Fatalf("expected transparent PNG -> 1600x800 .png, got %+v", transRes)
+	}
+
+	// JPEG with EXIF orientation 6 (90 deg CW) swaps landscape 400x200 into portrait 200x400.
+	baseLandscape := encodeTestJPEG(t, makeNoisyRGBA(400, 200, 9), 85)
+	orientedJPEG := injectJPEGEXIFOrientation(t, baseLandscape, 6)
+	orientRec := upload("portrait.jpg", orientedJPEG)
+	if orientRec.Code != http.StatusCreated {
+		t.Fatalf("EXIF orientation 6 upload status = %d, want 201: %s", orientRec.Code, orientRec.Body.String())
+	}
+	orientRes := decodeBody[uploadResp](t, orientRec)
+	if orientRes.Width != 200 || orientRes.Height != 400 {
+		t.Fatalf("expected EXIF rotated 200x400, got %dx%d", orientRes.Width, orientRes.Height)
 	}
 
 	// Non-image rejected with 415.
@@ -659,12 +747,39 @@ func TestUploadsAndPathTraversal(t *testing.T) {
 		t.Fatalf("non-image upload status = %d, want 415", badRec.Code)
 	}
 
-	// Oversized file between 5 MB and 6 MB rejected with 413 by file size limit.
-	midBig := make([]byte, (5<<20)+(200<<10))
+	// Corrupt JPEG bytes with valid JPEG magic header return 400 VALIDATION_ERROR.
+	corruptRec := upload("corrupt.jpg", []byte{0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01})
+	if corruptRec.Code != http.StatusBadRequest {
+		t.Fatalf("corrupt JPEG status = %d, want 400: %s", corruptRec.Code, corruptRec.Body.String())
+	}
+
+	// Decompression bomb PNG header (20000x20000) returns 400 without allocating RAM.
+	bombRec := upload("bomb.png", makeBombPNGHeader(20000, 20000))
+	if bombRec.Code != http.StatusBadRequest {
+		t.Fatalf("bomb PNG status = %d, want 400: %s", bombRec.Code, bombRec.Body.String())
+	}
+
+	// Oversized file > 20 MB rejected with 413 and leaves zero temp files in uploadDir.
+	midBig := make([]byte, (20<<20)+(200<<10))
 	copy(midBig, pngBytes)
 	midBigRec := upload("midbig.png", midBig)
 	if midBigRec.Code != http.StatusRequestEntityTooLarge {
-		t.Fatalf("5.2 MB upload status = %d, want 413: %s", midBigRec.Code, midBigRec.Body.String())
+		t.Fatalf("20.2 MB upload status = %d, want 413: %s", midBigRec.Code, midBigRec.Body.String())
+	}
+	entries, err := os.ReadDir(app.uploadDir)
+	if err != nil {
+		t.Fatalf("read upload dir: %v", err)
+	}
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".") {
+			t.Fatalf("stray temp file left in upload dir: %q", entry.Name())
+		}
+	}
+
+	// Dotfile access rejected cleanly.
+	dotRec := doJSON(t, app.handler, http.MethodGet, "/uploads/.upload-secret", nil)
+	if dotRec.Code != http.StatusBadRequest {
+		t.Fatalf("dotfile access status = %d, want 400", dotRec.Code)
 	}
 
 	// Missing upload file returns JSON 404.
@@ -795,4 +910,149 @@ func TestAdoptionRequestsFlow(t *testing.T) {
 	}); r.Code != http.StatusBadRequest {
 		t.Fatalf("short contact status = %d, want 400", r.Code)
 	}
+}
+
+func TestPetAgeLimits(t *testing.T) {
+	app := newTestApp(t)
+
+	cases := []struct {
+		name       string
+		species    string
+		age        string
+		wantStatus int
+	}{
+		{name: "dog valid years", species: "dog", age: "2 года", wantStatus: http.StatusCreated},
+		{name: "dog max boundary 25 years", species: "dog", age: "25 лет", wantStatus: http.StatusCreated},
+		{name: "dog over limit 26 years", species: "dog", age: "26 лет", wantStatus: http.StatusBadRequest},
+		{name: "dog over limit 100", species: "dog", age: "100", wantStatus: http.StatusBadRequest},
+		{name: "dog months valid 300", species: "dog", age: "300 месяцев", wantStatus: http.StatusCreated},
+		{name: "dog months over limit 301", species: "dog", age: "301 месяц", wantStatus: http.StatusBadRequest},
+		{name: "dog compound valid", species: "dog", age: "2 года 6 месяцев", wantStatus: http.StatusCreated},
+		{name: "dog decimal valid", species: "dog", age: "1,5 года", wantStatus: http.StatusCreated},
+		{name: "dog range valid", species: "dog", age: "15-20 лет", wantStatus: http.StatusCreated},
+		{name: "dog range over limit", species: "dog", age: "20-30 лет", wantStatus: http.StatusBadRequest},
+		{name: "dog negative rejected", species: "dog", age: "-2 года", wantStatus: http.StatusBadRequest},
+		{name: "dog negative range rejected", species: "dog", age: "-5-10 лет", wantStatus: http.StatusBadRequest},
+		{name: "dog zero rejected", species: "dog", age: "0 лет", wantStatus: http.StatusBadRequest},
+		{name: "dog bare zero rejected", species: "dog", age: "0", wantStatus: http.StatusBadRequest},
+		{name: "dog text-only allowed", species: "dog", age: "щенок", wantStatus: http.StatusCreated},
+		{name: "cat valid 28 years", species: "cat", age: "28 лет", wantStatus: http.StatusCreated},
+		{name: "cat over limit 31 years", species: "cat", age: "31 год", wantStatus: http.StatusBadRequest},
+		{name: "other over limit 50 years", species: "other", age: "50 years", wantStatus: http.StatusBadRequest},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := doJSON(t, app.handler, http.MethodPost, "/api/pets", model.CreatePetRequest{
+				Name:        "Шарик",
+				Species:     tc.species,
+				Age:         tc.age,
+				ShelterName: "Добрый Дом",
+				Description: "Дружелюбный питомец ищет поддержку на лечение и корм.",
+				PhotoURL:    "/uploads/sharik.jpg",
+				GoalAmount:  150,
+			})
+			if rec.Code != tc.wantStatus {
+				t.Fatalf("POST /api/pets (species=%s, age=%q) status = %d, want %d: %s",
+					tc.species, tc.age, rec.Code, tc.wantStatus, rec.Body.String())
+			}
+		})
+	}
+}
+
+func makeNoisyRGBA(w, h int, seed int64) *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	rng := rand.New(rand.NewSource(seed))
+	rng.Read(img.Pix)
+	for i := 3; i < len(img.Pix); i += 4 {
+		img.Pix[i] = 255
+	}
+	return img
+}
+
+func encodeTestJPEG(t *testing.T, img image.Image, quality int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: quality}); err != nil {
+		t.Fatalf("encode test jpeg: %v", err)
+	}
+	return buf.Bytes()
+}
+
+func encodeTestPNG(t *testing.T, img image.Image) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatalf("encode test png: %v", err)
+	}
+	return buf.Bytes()
+}
+
+// makeMinimalValidWebP returns a valid 1x1 VP8L lossless WebP image accepted by x/image/webp.
+func makeMinimalValidWebP() []byte {
+	return []byte{
+		0x52, 0x49, 0x46, 0x46, 0x1a, 0x00, 0x00, 0x00,
+		0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c,
+		0x0e, 0x00, 0x00, 0x00, 0x2f, 0x00, 0x00, 0x00,
+		0x10, 0x07, 0x10, 0x11, 0x11, 0x88, 0x88, 0xfe,
+		0x07, 0x00,
+	}
+}
+
+// injectJPEGEXIFOrientation inserts a minimal APP1 EXIF segment with tag 0x0112 (Orientation)
+// right after the JPEG SOI marker (0xFF 0xD8).
+func injectJPEGEXIFOrientation(t *testing.T, jpegData []byte, orientation uint16) []byte {
+	t.Helper()
+	if len(jpegData) < 2 || jpegData[0] != 0xFF || jpegData[1] != 0xD8 {
+		t.Fatalf("invalid jpeg input for EXIF injection")
+	}
+
+	var exif bytes.Buffer
+	exif.WriteString("Exif\x00\x00")
+	// Little-endian TIFF header: "II", magic 42, IFD0 offset 8.
+	exif.WriteString("II")
+	_ = binary.Write(&exif, binary.LittleEndian, uint16(0x002A))
+	_ = binary.Write(&exif, binary.LittleEndian, uint32(8))
+	// IFD0: 1 entry (Orientation = 0x0112, SHORT = 3, count = 1, value = orientation).
+	_ = binary.Write(&exif, binary.LittleEndian, uint16(1))
+	_ = binary.Write(&exif, binary.LittleEndian, uint16(0x0112))
+	_ = binary.Write(&exif, binary.LittleEndian, uint16(3))
+	_ = binary.Write(&exif, binary.LittleEndian, uint32(1))
+	_ = binary.Write(&exif, binary.LittleEndian, orientation)
+	_ = binary.Write(&exif, binary.LittleEndian, uint16(0))
+	// Next IFD offset = 0.
+	_ = binary.Write(&exif, binary.LittleEndian, uint32(0))
+
+	payload := exif.Bytes()
+	var out bytes.Buffer
+	out.Write(jpegData[:2])
+	out.Write([]byte{0xFF, 0xE1})
+	_ = binary.Write(&out, binary.BigEndian, uint16(len(payload)+2))
+	out.Write(payload)
+	out.Write(jpegData[2:])
+	return out.Bytes()
+}
+
+// makeBombPNGHeader crafts a PNG signature + valid-CRC IHDR declaring huge dimensions
+// without storing pixel data, verifying DecodeConfig rejects it before decoding.
+func makeBombPNGHeader(width, height uint32) []byte {
+	var buf bytes.Buffer
+	buf.Write([]byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A})
+
+	ihdr := make([]byte, 13)
+	binary.BigEndian.PutUint32(ihdr[0:4], width)
+	binary.BigEndian.PutUint32(ihdr[4:8], height)
+	ihdr[8] = 8 // bit depth
+	ihdr[9] = 6 // RGBA
+
+	_ = binary.Write(&buf, binary.BigEndian, uint32(len(ihdr)))
+	chunkType := []byte("IHDR")
+	buf.Write(chunkType)
+	buf.Write(ihdr)
+
+	crc := crc32.NewIEEE()
+	_, _ = crc.Write(chunkType)
+	_, _ = crc.Write(ihdr)
+	_ = binary.Write(&buf, binary.BigEndian, crc.Sum32())
+	return buf.Bytes()
 }

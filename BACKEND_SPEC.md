@@ -246,7 +246,7 @@ Execution order (outermost -> innermost):
 - `201`: `{ "pet": Pet }`
 
 ### 8.5 `POST /api/uploads`
-- Enforce max request body `5 MB` file limit (`5<<20 + 1<<20` overhead headroom on `MaxBytesReader`, plus check actual uploaded file size `<= 5<<20`). Oversized -> `413 PAYLOAD_TOO_LARGE`.
+- Enforce max request body `20 MB` file limit (`20<<20 + 1<<20` overhead headroom on `MaxBytesReader`, plus check actual uploaded file size `<= 20<<20`). Oversized -> `413 PAYLOAD_TOO_LARGE`.
 - Expect `multipart/form-data`, field name `file`. Missing field or invalid multipart -> `400 VALIDATION_ERROR`.
 - Read up to first 512 bytes and call `http.DetectContentType`. Allowed MIME types:
   - `image/jpeg` -> `.jpg`
