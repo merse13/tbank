@@ -1,6 +1,7 @@
 export {
   CURRENCY,
   calcProgress,
+  formatAge,
   formatBYN,
   formatDate,
   formatDateTime,

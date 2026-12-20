@@ -9,7 +9,7 @@ import {
   Receipt,
 } from 'lucide-react'
 import { ApiError } from '@/shared/api'
-import { formatBYN, formatDate, useToast } from '@/shared/lib'
+import { formatAge, formatBYN, formatDate, useToast } from '@/shared/lib'
 import {
   EmptyState,
   ErrorBanner,
@@ -135,7 +135,7 @@ export function PetDetailPage() {
           />
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-[#E6E3DC] bg-white p-5 sm:p-7 lg:col-span-6">
+        <div className="flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#E6E3DC] bg-white p-5 sm:p-7 lg:col-span-6">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               {isClosed ? (
@@ -146,26 +146,26 @@ export function PetDetailPage() {
                 <StatusBadge variant="open" label="Сбор открыт" />
               )}
               <span className="text-xs font-medium text-[#5C6066]">
-                {SPECIES_LABELS[pet.species]} · {pet.age}
+                {SPECIES_LABELS[pet.species]} · {formatAge(pet.age)}
               </span>
             </div>
 
-            <h1 className="ts-title mt-3 text-2xl font-semibold tracking-[-0.025em] text-[#141517] sm:text-3xl">
+            <h1 className="ts-title mt-3 text-2xl font-semibold tracking-[-0.025em] text-[#141517] [overflow-wrap:anywhere] sm:text-3xl">
               {pet.name}
             </h1>
 
             <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#5C6066]">
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex min-w-0 items-center gap-1.5 [overflow-wrap:anywhere]">
                 <MapPin className="h-4 w-4" aria-hidden="true" />
                 Приют «{pet.shelter_name}»
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex min-w-0 items-center gap-1.5 [overflow-wrap:anywhere]">
                 <Calendar className="h-4 w-4" aria-hidden="true" />
                 Добавлен {formatDate(pet.created_at)}
               </span>
             </div>
 
-            <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-[#3F434A] sm:text-[15px]">
+            <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-[#3F434A] [overflow-wrap:anywhere] sm:text-[15px]">
               {pet.description}
             </p>
           </div>

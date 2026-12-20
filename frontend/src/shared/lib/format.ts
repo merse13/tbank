@@ -55,3 +55,16 @@ export function pluralize(
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
   return many
 }
+
+export function formatAge(age: string): string {
+  const trimmed = age.trim()
+  if (!trimmed) return ''
+  if (/^\d+$/.test(trimmed)) {
+    const n = Number(trimmed)
+    return `${n} ${pluralize(n, 'год', 'года', 'лет')}`
+  }
+  if (/^\d+[.,]\d+$/.test(trimmed)) {
+    return `${trimmed} года`
+  }
+  return trimmed
+}

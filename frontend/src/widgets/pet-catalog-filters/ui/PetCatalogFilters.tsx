@@ -119,7 +119,7 @@ export function PetCatalogFilters({
               type="checkbox"
               checked={urgentOnly}
               onChange={(e) => onUrgentChange(e.target.checked)}
-              className="h-4 w-4 shrink-0 accent-[#C81E1E]"
+              className="h-4 w-4 shrink-0"
             />
             <span className="sm:hidden">Срочные</span>
             <span className="hidden sm:inline">Только срочные</span>

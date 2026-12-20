@@ -126,7 +126,6 @@ export function AddPetPage() {
         <div className="border-b border-[#ECEAE4] pb-5">
           <PhotoUploader
             value={photoUrl}
-            fallbackUrl={FALLBACK_PHOTOS[species]}
             onChange={(url) => {
               setPhotoUrl(url)
               setFieldErrors((prev) => ({ ...prev, photo_url: undefined }))
@@ -236,7 +235,7 @@ export function AddPetPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Расскажите о состоянии питомца, назначенном лечении или нужном корме..."
-            className="mt-1.5 w-full rounded-xl border border-[#D4D0C7] bg-white p-3.5 text-sm text-[#141517] focus:border-[#141517] focus:outline-none"
+            className="mt-1.5 w-full resize-none rounded-xl border border-[#D4D0C7] bg-white p-3.5 text-sm text-[#141517] focus:border-[#141517] focus:outline-none"
           />
           {fieldErrors.description && (
             <p className="mt-1 text-xs text-[#C81E1E]">
@@ -275,7 +274,7 @@ export function AddPetPage() {
               type="checkbox"
               checked={isUrgent}
               onChange={(e) => setIsUrgent(e.target.checked)}
-              className="h-4 w-4 accent-[#C81E1E]"
+              className="h-4 w-4"
             />
             Срочный сбор (показывать выше)
           </label>

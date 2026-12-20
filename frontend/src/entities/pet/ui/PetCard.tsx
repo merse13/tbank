@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
+import { formatAge } from '@/shared/lib'
 import { ProgressBar, StatusBadge } from '@/shared/ui'
 import { FALLBACK_PHOTOS } from '../model/photos'
 import { SPECIES_LABELS, type Pet } from '../model/types'
@@ -24,7 +25,7 @@ export function PetCard({ pet, actionSlot }: PetCardProps) {
       >
         <img
           src={imgSrc}
-          alt={`${pet.name} — ${SPECIES_LABELS[pet.species]}, ${pet.age}`}
+          alt={`${pet.name} — ${SPECIES_LABELS[pet.species]}, ${formatAge(pet.age)}`}
           loading="lazy"
           onError={() => setImgSrc(FALLBACK_PHOTOS[pet.species])}
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
@@ -40,16 +41,16 @@ export function PetCard({ pet, actionSlot }: PetCardProps) {
         )}
       </Link>
 
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex min-w-0 flex-1 flex-col p-5">
         <div className="flex items-baseline justify-between gap-2">
           <Link
             to={`/pets/${pet.id}`}
-            className="text-lg font-semibold leading-snug tracking-[-0.01em] text-[#141517] hover:underline hover:decoration-[#141517] hover:underline-offset-4"
+            className="min-w-0 text-lg font-semibold leading-snug tracking-[-0.01em] text-[#141517] [overflow-wrap:anywhere] hover:underline hover:decoration-[#141517] hover:underline-offset-4"
           >
             {pet.name}
           </Link>
           <span className="shrink-0 text-xs text-[#5C6066]">
-            {SPECIES_LABELS[pet.species]} · {pet.age}
+            {SPECIES_LABELS[pet.species]} · {formatAge(pet.age)}
           </span>
         </div>
 
@@ -58,7 +59,7 @@ export function PetCard({ pet, actionSlot }: PetCardProps) {
           <span className="truncate">{pet.shelter_name}</span>
         </p>
 
-        <p className="mt-3 line-clamp-2 flex-1 text-sm leading-relaxed text-[#3F434A]">
+        <p className="mt-3 line-clamp-2 flex-1 text-sm leading-relaxed text-[#3F434A] [overflow-wrap:anywhere]">
           {pet.description}
         </p>
 

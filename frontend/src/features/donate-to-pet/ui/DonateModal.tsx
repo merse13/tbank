@@ -285,7 +285,7 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
                   type="checkbox"
                   checked={isAnonymous}
                   onChange={(e) => setIsAnonymous(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#D4D0C7] accent-[#141517]"
+                  className="h-4 w-4"
                 />
                 Помочь анонимно
               </label>
@@ -305,7 +305,7 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
                 placeholder="Выздоравливай скорее!"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#D4D0C7] bg-white p-3 text-sm text-[#141517] focus:border-[#141517] focus:outline-none"
+                className="mt-1.5 w-full resize-none rounded-xl border border-[#D4D0C7] bg-white p-3 text-sm text-[#141517] focus:border-[#141517] focus:outline-none"
               />
             </div>
 

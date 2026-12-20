@@ -21,10 +21,15 @@ export function AppShell() {
           <div className="flex min-w-0 items-center gap-8">
             <Link
               to="/"
-              className="flex shrink-0 items-center gap-2.5 text-lg font-semibold tracking-[-0.02em] text-[#141517]"
+              className="group flex shrink-0 items-center gap-2.5 text-lg font-semibold tracking-[-0.02em] text-[#141517]"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFDD2D] text-[#141517]">
-                <PawPrint className="h-5 w-5" aria-hidden="true" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFDD2D] p-1 transition-transform duration-200 group-hover:scale-105">
+                <img
+                  src="/logo.svg"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-full w-full object-contain"
+                />
               </span>
               <span>Дай лапу</span>
             </Link>

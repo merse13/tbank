@@ -22,11 +22,22 @@ export function ProgressBar({
   const heightClass = size === 'md' ? 'h-2.5' : 'h-1.5'
 
   const barColor =
-    isClosed || percent >= 100
-      ? 'bg-[#15803D]'
-      : isUrgent
-        ? 'bg-[#C81E1E]'
-        : 'bg-[#141517]'
+    isClosed || percent >= 70
+      ? 'bg-[#16A34A]'
+      : percent >= 35
+        ? 'bg-[#F59E0B]'
+        : isUrgent
+          ? 'bg-[#EF4444]'
+          : 'bg-[#141517]'
+
+  const percentColor =
+    isClosed || percent >= 70
+      ? 'text-[#15803D]'
+      : percent >= 35
+        ? 'text-[#B45309]'
+        : isUrgent
+          ? 'text-[#C81E1E]'
+          : 'text-[#5C6066]'
 
   return (
     <div className="space-y-2">
@@ -37,15 +48,7 @@ export function ProgressBar({
           </span>
           <span className="text-[#5C6066]"> / {formatBYN(goal)}</span>
         </div>
-        <span
-          className={`shrink-0 text-xs font-semibold ${
-            isClosed || percent >= 100
-              ? 'text-[#15803D]'
-              : isUrgent
-                ? 'text-[#C81E1E]'
-                : 'text-[#5C6066]'
-          }`}
-        >
+        <span className={`shrink-0 text-xs font-semibold ${percentColor}`}>
           {percent}%
         </span>
       </div>
