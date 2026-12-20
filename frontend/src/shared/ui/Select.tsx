@@ -178,7 +178,9 @@ export function Select<T extends string = string>({
           className={`absolute z-40 mt-1.5 max-h-60 overflow-auto rounded-xl border border-[#E6E3DC] bg-white p-1.5 shadow-[0_12px_32px_rgba(20,21,23,0.12)] ${
             menuAlign === 'right'
               ? 'right-0 left-auto w-max min-w-[180px] max-w-[calc(100vw-2rem)]'
-              : 'right-0 left-0'
+              : compactOnMobile
+                ? 'left-0 right-auto w-max min-w-[180px] max-w-[calc(100vw-2rem)]'
+                : 'right-0 left-0'
           }`}
         >
           {options.map((opt, idx) => {
