@@ -86,6 +86,16 @@ type ExpenseWithPet struct {
 	PetName *string `json:"pet_name"`
 }
 
+// AdoptionRequest represents a user's interest form to adopt a pet.
+type AdoptionRequest struct {
+	ID            int64  `json:"id"`
+	PetID         int64  `json:"pet_id"`
+	ApplicantName string `json:"applicant_name"`
+	Contact       string `json:"contact"`
+	Message       string `json:"message"`
+	CreatedAt     string `json:"created_at"`
+}
+
 // CategoryTotal represents total expenses for a single category.
 type CategoryTotal struct {
 	Category string `json:"category"`
@@ -151,6 +161,13 @@ type CreateExpenseRequest struct {
 	Amount     int64  `json:"amount"`
 	ReceiptURL string `json:"receipt_url"`
 	SpentAt    string `json:"spent_at"`
+}
+
+// CreateAdoptionRequest is the validated payload for POST /api/pets/{id}/adopt.
+type CreateAdoptionRequest struct {
+	ApplicantName string `json:"applicant_name"`
+	Contact       string `json:"contact"`
+	Message       string `json:"message"`
 }
 
 // ErrorBody matches the uniform JSON error contract.

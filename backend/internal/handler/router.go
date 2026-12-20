@@ -23,11 +23,13 @@ func NewHandler(deps Dependencies) http.Handler {
 	summaryRepo := repository.NewSummaryRepository(deps.DB)
 	donationRepo := repository.NewDonationRepository(deps.DB, petRepo, summaryRepo)
 	expenseRepo := repository.NewExpenseRepository(deps.DB, petRepo, summaryRepo)
+	adoptionRepo := repository.NewAdoptionRepository(deps.DB, petRepo)
 	reportRepo := repository.NewReportRepository(deps.DB)
 
-	petSvc := service.NewPetService(petRepo, donationRepo, expenseRepo)
+	petSvc := service.NewPetService(petRepo, donationRepo, expenseRepo, adoptionRepo)
 	donationSvc := service.NewDonationService(donationRepo)
 	expenseSvc := service.NewExpenseService(expenseRepo)
+	adoptionSvc := service.NewAdoptionService(adoptionRepo)
 	summarySvc := service.NewSummaryService(summaryRepo)
 	reportSvc := service.NewReportService(reportRepo)
 
@@ -35,6 +37,7 @@ func NewHandler(deps Dependencies) http.Handler {
 	petH := &petHandler{service: petSvc}
 	donationH := &donationHandler{service: donationSvc}
 	expenseH := &expenseHandler{service: expenseSvc}
+	adoptionH := &adoptionHandler{service: adoptionSvc}
 	summaryH := &summaryHandler{service: summarySvc}
 	uploadH := &uploadHandler{uploadDir: deps.UploadDir}
 	reportH := &reportHandler{service: reportSvc}
@@ -45,6 +48,7 @@ func NewHandler(deps Dependencies) http.Handler {
 	mux.HandleFunc("GET /api/pets", petH.list)
 	mux.HandleFunc("GET /api/pets/{id}", petH.getByID)
 	mux.HandleFunc("POST /api/pets", petH.create)
+	mux.HandleFunc("POST /api/pets/{id}/adopt", adoptionH.create)
 
 	mux.HandleFunc("POST /api/uploads", uploadH.upload)
 	mux.HandleFunc("GET /uploads/{filename}", uploadH.serve)

@@ -708,3 +708,91 @@ func TestUploadsAndPathTraversal(t *testing.T) {
 		}
 	}
 }
+
+func TestAdoptionRequestsFlow(t *testing.T) {
+	app := newTestApp(t)
+
+	// Initial adoption_requests_count on GET /api/pets/1 is 0.
+	initRec := doJSON(t, app.handler, http.MethodGet, "/api/pets/1", nil)
+	if initRec.Code != http.StatusOK {
+		t.Fatalf("GET /api/pets/1 status = %d, want 200", initRec.Code)
+	}
+	initDetail := decodeBody[struct {
+		AdoptionRequestsCount int64 `json:"adoption_requests_count"`
+	}](t, initRec)
+	if initDetail.AdoptionRequestsCount != 0 {
+		t.Fatalf("initial adoption_requests_count = %d, want 0", initDetail.AdoptionRequestsCount)
+	}
+
+	// Submit adoption request on open pet.
+	adoptRec := doJSON(t, app.handler, http.MethodPost, "/api/pets/1/adopt", model.CreateAdoptionRequest{
+		ApplicantName: "  Дарья Привалова  ",
+		Contact:       "  @darya_private  ",
+		Message:       "Есть опыт с кошками, готова приехать на знакомство.",
+	})
+	if adoptRec.Code != http.StatusCreated {
+		t.Fatalf("POST /api/pets/1/adopt status = %d, want 201: %s", adoptRec.Code, adoptRec.Body.String())
+	}
+	adoptResp := decodeBody[struct {
+		Request               model.AdoptionRequest `json:"request"`
+		AdoptionRequestsCount int64                 `json:"adoption_requests_count"`
+	}](t, adoptRec)
+	if adoptResp.AdoptionRequestsCount != 1 {
+		t.Fatalf("adoption_requests_count = %d, want 1", adoptResp.AdoptionRequestsCount)
+	}
+	if adoptResp.Request.PetID != 1 || adoptResp.Request.ApplicantName != "Дарья Привалова" || adoptResp.Request.Contact != "@darya_private" {
+		t.Fatalf("unexpected trimmed adoption request: %+v", adoptResp.Request)
+	}
+
+	// Public GET /api/pets/1 increments count and does NOT leak applicant PII.
+	afterRec := doJSON(t, app.handler, http.MethodGet, "/api/pets/1", nil)
+	if afterRec.Code != http.StatusOK {
+		t.Fatalf("GET /api/pets/1 after adopt status = %d, want 200", afterRec.Code)
+	}
+	rawDetail := afterRec.Body.String()
+	if strings.Contains(rawDetail, "@darya_private") || strings.Contains(rawDetail, "Дарья Привалова") {
+		t.Fatalf("GET /api/pets/1 leaked applicant PII: %s", rawDetail)
+	}
+	afterDetail := decodeBody[struct {
+		AdoptionRequestsCount int64 `json:"adoption_requests_count"`
+	}](t, afterRec)
+	if afterDetail.AdoptionRequestsCount != 1 {
+		t.Fatalf("after adoption_requests_count = %d, want 1", afterDetail.AdoptionRequestsCount)
+	}
+
+	// Allowed for closed fundraising pets too (seeded pet #7 Снежок is closed).
+	closedRec := doJSON(t, app.handler, http.MethodPost, "/api/pets/7/adopt", model.CreateAdoptionRequest{
+		ApplicantName: "Андрей",
+		Contact:       "+375291234567",
+		Message:       "",
+	})
+	if closedRec.Code != http.StatusCreated {
+		t.Fatalf("POST /api/pets/7/adopt (closed pet) status = %d, want 201: %s", closedRec.Code, closedRec.Body.String())
+	}
+
+	// Invalid ID -> 400, missing pet -> 404, invalid body fields -> 400.
+	if r := doJSON(t, app.handler, http.MethodPost, "/api/pets/abc/adopt", model.CreateAdoptionRequest{
+		ApplicantName: "Анна",
+		Contact:       "@anna",
+	}); r.Code != http.StatusBadRequest {
+		t.Fatalf("invalid id adopt status = %d, want 400", r.Code)
+	}
+	if r := doJSON(t, app.handler, http.MethodPost, "/api/pets/99999/adopt", model.CreateAdoptionRequest{
+		ApplicantName: "Анна",
+		Contact:       "@anna",
+	}); r.Code != http.StatusNotFound {
+		t.Fatalf("missing pet adopt status = %d, want 404", r.Code)
+	}
+	if r := doJSON(t, app.handler, http.MethodPost, "/api/pets/1/adopt", model.CreateAdoptionRequest{
+		ApplicantName: "   ",
+		Contact:       "@anna",
+	}); r.Code != http.StatusBadRequest {
+		t.Fatalf("empty applicant_name status = %d, want 400", r.Code)
+	}
+	if r := doJSON(t, app.handler, http.MethodPost, "/api/pets/1/adopt", model.CreateAdoptionRequest{
+		ApplicantName: "Анна",
+		Contact:       "ab",
+	}); r.Code != http.StatusBadRequest {
+		t.Fatalf("short contact status = %d, want 400", r.Code)
+	}
+}

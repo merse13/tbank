@@ -8,11 +8,13 @@ import (
 	"github.com/merse13/tbank/backend/internal/repository"
 )
 
-// PetDetail bundles a pet with its linked donations and expenses.
+// PetDetail bundles a pet with its linked donations, expenses, and adoption request count.
+// Applicant PII is never exposed on this public endpoint.
 type PetDetail struct {
-	Pet       model.Pet        `json:"pet"`
-	Donations []model.Donation `json:"donations"`
-	Expenses  []model.Expense  `json:"expenses"`
+	Pet                   model.Pet        `json:"pet"`
+	Donations             []model.Donation `json:"donations"`
+	Expenses              []model.Expense  `json:"expenses"`
+	AdoptionRequestsCount int64            `json:"adoption_requests_count"`
 }
 
 // PetService implements validation and business rules for pets.
@@ -20,6 +22,7 @@ type PetService struct {
 	pets      *repository.PetRepository
 	donations *repository.DonationRepository
 	expenses  *repository.ExpenseRepository
+	adoptions *repository.AdoptionRepository
 }
 
 // NewPetService constructs a PetService.
@@ -27,11 +30,13 @@ func NewPetService(
 	pets *repository.PetRepository,
 	donations *repository.DonationRepository,
 	expenses *repository.ExpenseRepository,
+	adoptions *repository.AdoptionRepository,
 ) *PetService {
 	return &PetService{
 		pets:      pets,
 		donations: donations,
 		expenses:  expenses,
+		adoptions: adoptions,
 	}
 }
 
@@ -69,11 +74,16 @@ func (s *PetService) GetDetail(ctx context.Context, id int64) (PetDetail, error)
 	if err != nil {
 		return PetDetail{}, err
 	}
+	adoptionCount, err := s.adoptions.CountByPet(ctx, nil, id)
+	if err != nil {
+		return PetDetail{}, err
+	}
 
 	return PetDetail{
-		Pet:       *pet,
-		Donations: donations,
-		Expenses:  expenses,
+		Pet:                   *pet,
+		Donations:             donations,
+		Expenses:              expenses,
+		AdoptionRequestsCount: adoptionCount,
 	}, nil
 }
 

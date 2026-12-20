@@ -34,3 +34,12 @@ CREATE TABLE IF NOT EXISTS expenses (
     spent_at TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS adoption_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pet_id INTEGER NOT NULL REFERENCES pets(id) ON DELETE RESTRICT,
+    applicant_name TEXT NOT NULL,
+    contact TEXT NOT NULL,
+    message TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
