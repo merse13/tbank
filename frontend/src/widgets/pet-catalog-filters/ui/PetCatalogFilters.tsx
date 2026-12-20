@@ -48,8 +48,8 @@ export function PetCatalogFilters({
       aria-label="Фильтры каталога"
       className="space-y-3 rounded-2xl border border-[#E6E3DC] bg-white p-4"
     >
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="relative flex-1">
+      <div className="flex flex-nowrap items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#5C6066]"
             aria-hidden="true"
@@ -74,29 +74,6 @@ export function PetCatalogFilters({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Select<PetStatus | ''>
-            ariaLabel="Статус сбора"
-            value={status}
-            onChange={onStatusChange}
-            options={STATUS_OPTIONS}
-            className="min-w-[150px]"
-            buttonClassName="font-medium"
-          />
-
-          <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#D4D0C7] bg-white px-3.5 text-sm font-medium text-[#141517] select-none transition-colors hover:bg-[#F7F6F2]">
-            <input
-              type="checkbox"
-              checked={urgentOnly}
-              onChange={(e) => onUrgentChange(e.target.checked)}
-              className="h-4 w-4 accent-[#C81E1E]"
-            />
-            Только срочные
-          </label>
-        </div>
-      </div>
-
-      <div className="flex flex-nowrap items-center justify-between gap-2 border-t border-[#F0EFEA] pt-3">
         <div className="flex shrink-0 items-center gap-1.5">
           <Select<Species | ''>
             id="pet-species-filter"
@@ -105,12 +82,12 @@ export function PetCatalogFilters({
             value={species}
             onChange={onSpeciesChange}
             options={SPECIES_OPTIONS}
-            menuAlign="left"
+            menuAlign="right"
             compactOnMobile
-            className={`w-[42px] sm:w-auto sm:min-w-[150px] ${
+            className={`w-[44px] sm:w-auto sm:min-w-[150px] ${
               species ? 'hidden sm:block' : ''
             }`}
-            buttonClassName="min-h-[42px] justify-center px-0 font-medium sm:justify-between sm:px-3.5"
+            buttonClassName="min-h-[44px] justify-center px-0 font-medium sm:justify-between sm:px-3.5"
           />
           {species && (
             <button
@@ -118,11 +95,34 @@ export function PetCatalogFilters({
               onClick={() => onSpeciesChange('')}
               aria-label="Сбросить фильтр вида"
               title="Сбросить фильтр вида"
-              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-[#141517] bg-white text-[#141517] transition-colors hover:bg-[#F3F2EE] sm:border-transparent sm:bg-transparent sm:text-[#5C6066] sm:hover:bg-[#ECEAE4] sm:hover:text-[#141517]"
+              className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#141517] bg-white text-[#141517] transition-colors hover:bg-[#F3F2EE] sm:border-transparent sm:bg-transparent sm:text-[#5C6066] sm:hover:bg-[#ECEAE4] sm:hover:text-[#141517]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EFEA] pt-3">
+        <div className="flex flex-nowrap items-center gap-2">
+          <Select<PetStatus | ''>
+            ariaLabel="Статус сбора"
+            value={status}
+            onChange={onStatusChange}
+            options={STATUS_OPTIONS}
+            className="w-[144px] shrink-0 sm:w-auto sm:min-w-[156px]"
+            buttonClassName="min-h-[42px] whitespace-nowrap font-medium"
+          />
+
+          <label className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border border-[#D4D0C7] bg-white px-3 text-sm font-medium text-[#141517] select-none transition-colors hover:bg-[#F7F6F2] sm:px-3.5">
+            <input
+              type="checkbox"
+              checked={urgentOnly}
+              onChange={(e) => onUrgentChange(e.target.checked)}
+              className="h-4 w-4 accent-[#C81E1E]"
+            />
+            Только срочные
+          </label>
         </div>
 
         <div className="flex items-center gap-3 text-xs text-[#5C6066]">
