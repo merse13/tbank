@@ -135,19 +135,19 @@ export const ADOPTION_STATUS_STYLES: Record<
   { badge: string; dot: string }
 > = {
   new: {
-    badge: 'bg-[#FFF5CC] text-[#7A5400]',
-    dot: 'bg-[#D97706]',
+    badge: 'bg-[#F59E0B] text-white',
+    dot: 'bg-[#F59E0B]',
   },
   in_review: {
-    badge: 'bg-[#EAF1FD] text-[#1D4ED8]',
-    dot: 'bg-[#1D4ED8]',
+    badge: 'bg-[#2563EB] text-white',
+    dot: 'bg-[#2563EB]',
   },
   approved: {
-    badge: 'bg-[#EAF6EE] text-[#15803D]',
-    dot: 'bg-[#15803D]',
+    badge: 'bg-[#16A34A] text-white',
+    dot: 'bg-[#16A34A]',
   },
   rejected: {
-    badge: 'bg-[#F3F2EE] text-[#5C6066]',
-    dot: 'bg-[#6B7280]',
+    badge: 'bg-[#EF4444] text-white',
+    dot: 'bg-[#EF4444]',
   },
 }

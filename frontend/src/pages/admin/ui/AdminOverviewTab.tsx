@@ -218,12 +218,8 @@ export function AdminOverviewTab({
                     className="flex flex-col items-start rounded-xl border border-[#E6E3DC] bg-[#FAF9F6] p-4 text-left transition-colors hover:border-[#141517]/30 hover:bg-white"
                   >
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium ${style.badge}`}
+                      className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold leading-none ${style.badge}`}
                     >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${style.dot}`}
-                        aria-hidden="true"
-                      />
                       {ADOPTION_STATUS_LABELS[status]}
                     </span>
                     <span className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-[#141517] tabular-nums">

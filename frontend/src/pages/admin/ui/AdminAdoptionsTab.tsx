@@ -284,12 +284,8 @@ export function AdminAdoptionsTab({
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium leading-none ${style.badge}`}
+                          className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold leading-none ${style.badge}`}
                         >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${style.dot}`}
-                            aria-hidden="true"
-                          />
                           {ADOPTION_STATUS_LABELS[item.status]}
                         </span>
                         <span className="text-xs font-medium text-[#5C6066] tabular-nums">
