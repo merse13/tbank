@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, Trash2, X } from 'lucide-react'
 import { ApiError } from '@/shared/api'
 import { formatBYN, formatDateTime, useToast } from '@/shared/lib'
-import { EmptyState, ErrorBanner, Select } from '@/shared/ui'
+import { EmptyState, ErrorBanner } from '@/shared/ui'
 import type { DonationWithPet } from '@/entities/donation'
 import {
   deleteAdminDonation,
@@ -23,13 +23,12 @@ const PAGE_SIZE = 20
 
 export function AdminDonationsTab({
   token,
-  pets,
   onDataChanged,
   onUnauthorized,
 }: AdminDonationsTabProps) {
   const { showToast } = useToast()
 
-  const [petIdFilter, setPetIdFilter] = useState('')
+  const [searchInput, setSearchInput] = useState('')
   const [offset, setOffset] = useState(0)
 
   const [items, setItems] = useState<DonationWithPet[]>([])
@@ -46,7 +45,6 @@ export function AdminDonationsTab({
     setError(null)
     try {
       const data = await getAdminDonations(token, {
-        pet_id: petIdFilter ? Number(petIdFilter) : null,
         limit: PAGE_SIZE,
         offset,
       })
@@ -65,7 +63,7 @@ export function AdminDonationsTab({
     } finally {
       setLoading(false)
     }
-  }, [token, petIdFilter, offset, onUnauthorized])
+  }, [token, offset, onUnauthorized])
 
   useEffect(() => {
     void loadDonations()
@@ -102,6 +100,17 @@ export function AdminDonationsTab({
     }
   }
 
+  const normalizedSearch = searchInput.trim().toLowerCase()
+  const visibleItems = normalizedSearch
+    ? items.filter(
+        (item) =>
+          item.pet_name.toLowerCase().includes(normalizedSearch) ||
+          item.donor_name.toLowerCase().includes(normalizedSearch) ||
+          item.purpose.toLowerCase().includes(normalizedSearch) ||
+          item.message.toLowerCase().includes(normalizedSearch),
+      )
+    : items
+
   const fromIdx = total === 0 ? 0 : offset + 1
   const toIdx = Math.min(total, offset + items.length)
   const hasPrev = offset > 0
@@ -110,27 +119,37 @@ export function AdminDonationsTab({
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 rounded-2xl border border-[#E6E3DC] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-        <Select
-          ariaLabel="Фильтр по питомцу"
-          value={petIdFilter}
-          onChange={(next) => {
-            setPetIdFilter(next)
-            setOffset(0)
-          }}
-          className="sm:w-64"
-          options={[
-            { value: '', label: 'Все питомцы' },
-            ...pets.map((p) => ({
-              value: String(p.id),
-              label: p.name,
-            })),
-          ]}
-        />
+        <div className="relative min-w-0 flex-1 sm:max-w-md">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#787C82]"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Поиск по питомцу или донору..."
+            aria-label="Поиск по питомцу или донору"
+            className="min-h-[42px] w-full rounded-xl border border-[#D4D0C7] bg-white pr-9 pl-10 text-sm text-[#141517] focus:border-[#141517] focus:outline-none"
+          />
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => setSearchInput('')}
+              aria-label="Очистить поиск"
+              className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[#5C6066] hover:bg-[#F3F2EE]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
 
-        <p className="text-xs text-[#5C6066] tabular-nums">
-          {total > 0
-            ? `Показаны ${fromIdx}–${toIdx} из ${total}`
-            : 'Записей: 0'}
+        <p className="shrink-0 whitespace-nowrap text-xs text-[#5C6066] tabular-nums">
+          {normalizedSearch
+            ? `Найдено: ${visibleItems.length}`
+            : total > 0
+              ? `Показаны ${fromIdx}–${toIdx} из ${total}`
+              : 'Записей: 0'}
         </p>
       </div>
 
@@ -142,15 +161,15 @@ export function AdminDonationsTab({
             <div key={idx} className="h-14 rounded-xl bg-[#F3F2EE]" />
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <EmptyState
           title="Пожертвований не найдено"
-          description="Выберите другого питомца или сбросьте фильтр."
+          description="Попробуйте изменить запрос или очистить поиск."
         />
       ) : (
         <div className="space-y-3">
           <ul className="divide-y divide-[#ECEAE4] overflow-hidden rounded-2xl border border-[#E6E3DC] bg-white">
-            {items.map((item) => (
+            {visibleItems.map((item) => (
               <li
                 key={item.id}
                 className="flex flex-col justify-between gap-3 px-4 py-4 transition-colors hover:bg-[#FAF9F6] sm:flex-row sm:items-center sm:px-5"
