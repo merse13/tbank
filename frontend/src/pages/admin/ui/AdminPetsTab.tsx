@@ -219,7 +219,7 @@ export function AdminPetsTab({
             className="min-w-0 flex-1 sm:w-36 sm:flex-none"
             buttonClassName="!min-h-[40px] !px-2.5 !text-xs font-medium whitespace-nowrap sm:!px-3.5"
             options={[
-              { value: '', label: 'Все виды' },
+              { value: '', label: 'Виды' },
               { value: 'cat', label: 'Коты' },
               { value: 'dog', label: 'Собаки' },
               { value: 'other', label: 'Другие' },
@@ -230,10 +230,11 @@ export function AdminPetsTab({
             ariaLabel="Фильтр по статусу"
             value={statusFilter}
             onChange={setStatusFilter}
+            menuAlign="right"
             className="min-w-0 flex-1 sm:w-40 sm:flex-none"
             buttonClassName="!min-h-[40px] !px-2.5 !text-xs font-medium whitespace-nowrap sm:!px-3.5"
             options={[
-              { value: '', label: 'Все статусы' },
+              { value: '', label: 'Статус' },
               { value: 'open', label: 'Открытые' },
               { value: 'closed', label: 'Закрытые' },
             ]}
