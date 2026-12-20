@@ -1,10 +1,10 @@
 import { useState, type ChangeEvent } from 'react'
 import { ImagePlus, Loader2 } from 'lucide-react'
 import { ApiError, uploadImage } from '@/shared/api'
-import { PRESET_PHOTOS } from '@/entities/pet'
 
 interface PhotoUploaderProps {
   value: string
+  fallbackUrl?: string
   onChange: (url: string) => void
   onUploadingChange?: (uploading: boolean) => void
   error?: string
@@ -12,6 +12,7 @@ interface PhotoUploaderProps {
 
 export function PhotoUploader({
   value,
+  fallbackUrl,
   onChange,
   onUploadingChange,
   error,
@@ -38,13 +39,15 @@ export function PhotoUploader({
       setUploadError(
         err instanceof ApiError
           ? err.message
-          : 'Не удалось загрузить фото. Можно выбрать готовое фото ниже или вставить ссылку.',
+          : 'Не удалось загрузить фото. Попробуйте вставить ссылку или оставьте поле пустым.',
       )
     } finally {
       setUploading(false)
       onUploadingChange?.(false)
     }
   }
+
+  const previewUrl = value.trim() || fallbackUrl || ''
 
   return (
     <div className="space-y-3.5">
@@ -78,60 +81,20 @@ export function PhotoUploader({
 
       {uploadError && <p className="text-xs text-[#C81E1E]">{uploadError}</p>}
 
-      <div>
-        <label
-          htmlFor="pet-photo-url"
-          className="block text-xs font-medium text-[#5C6066]"
-        >
-          Или укажите ссылку на фото
-        </label>
-        <input
-          id="pet-photo-url"
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="/uploads/... или https://..."
-          className="mt-1 min-h-[42px] w-full rounded-xl border border-[#D4D0C7] bg-white px-3.5 text-sm text-[#141517] focus:border-[#141517] focus:outline-none"
-        />
-      </div>
-
-      <div>
-        <span className="block text-xs font-medium text-[#5C6066]">
-          Быстрый выбор фото для демо
-        </span>
-        <div className="mt-2 grid grid-cols-4 gap-2">
-          {PRESET_PHOTOS.map((preset) => {
-            const selected = value === preset.url
-            return (
-              <button
-                key={preset.url}
-                type="button"
-                onClick={() => onChange(preset.url)}
-                className={`overflow-hidden rounded-xl border-2 transition-all ${
-                  selected
-                    ? 'border-[#141517] ring-2 ring-[#FFDD2D]'
-                    : 'border-transparent opacity-85 hover:opacity-100'
-                }`}
-                title={preset.label}
-              >
-                <img
-                  src={preset.url}
-                  alt={preset.label}
-                  className="aspect-square w-full object-cover"
-                />
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {value && (
-        <div className="overflow-hidden rounded-xl border border-[#E6E3DC] bg-[#F7F6F2]">
-          <img
-            src={value}
-            alt="Предпросмотр фото питомца"
-            className="max-h-60 w-full object-cover"
-          />
+      {previewUrl && (
+        <div className="space-y-1.5">
+          <div className="overflow-hidden rounded-xl border border-[#E6E3DC] bg-[#F7F6F2]">
+            <img
+              src={previewUrl}
+              alt={value.trim() ? 'Предпросмотр фото питомца' : 'Фото по умолчанию для выбранного вида'}
+              className="max-h-60 w-full object-cover"
+            />
+          </div>
+          {!value.trim() && (
+            <p className="text-xs text-[#5C6066]">
+              Фото выбрано автоматически по виду питомца. Загрузите файл, чтобы заменить.
+            </p>
+          )}
         </div>
       )}
 

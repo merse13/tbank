@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { ApiError } from '@/shared/api'
 import { useToast } from '@/shared/lib'
-import { createPet, type Species } from '@/entities/pet'
+import { createPet, FALLBACK_PHOTOS, type Species } from '@/entities/pet'
 import { PhotoUploader } from '@/features/upload-photo'
 
 interface FieldErrors {
@@ -53,13 +53,14 @@ export function AddPetPage() {
         'Цель сбора должна быть целым числом от 10 до 1 000 000 BYN.'
     }
     const trimmedPhoto = photoUrl.trim()
-    const isSafeRelative =
-      trimmedPhoto.startsWith('/') && !trimmedPhoto.startsWith('//')
-    const isSafeHttp =
-      trimmedPhoto.startsWith('http://') || trimmedPhoto.startsWith('https://')
-    if (!trimmedPhoto || !(isSafeRelative || isSafeHttp)) {
-      errs.photo_url =
-        'Загрузите фото, выберите пресет или укажите корректную ссылку.'
+    if (trimmedPhoto) {
+      const isSafeRelative =
+        trimmedPhoto.startsWith('/') && !trimmedPhoto.startsWith('//')
+      const isSafeHttp =
+        trimmedPhoto.startsWith('http://') || trimmedPhoto.startsWith('https://')
+      if (!(isSafeRelative || isSafeHttp)) {
+        errs.photo_url = 'Укажите корректную ссылку на изображение (/uploads/... или https://...).'
+      }
     }
     return errs
   }
@@ -79,7 +80,7 @@ export function AddPetPage() {
         age: age.trim(),
         shelter_name: shelterName.trim(),
         description: description.trim(),
-        photo_url: photoUrl.trim(),
+        photo_url: photoUrl.trim() || FALLBACK_PHOTOS[species],
         goal_amount: Number(goalAmount),
         is_urgent: isUrgent,
       })
@@ -121,6 +122,19 @@ export function AddPetPage() {
         noValidate
         className="space-y-5 rounded-2xl border border-[#E6E3DC] bg-white p-5 sm:p-7"
       >
+        <div className="border-b border-[#ECEAE4] pb-5">
+          <PhotoUploader
+            value={photoUrl}
+            fallbackUrl={FALLBACK_PHOTOS[species]}
+            onChange={(url) => {
+              setPhotoUrl(url)
+              setFieldErrors((prev) => ({ ...prev, photo_url: undefined }))
+            }}
+            onUploadingChange={setUploading}
+            error={fieldErrors.photo_url}
+          />
+        </div>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label
@@ -264,22 +278,10 @@ export function AddPetPage() {
           </label>
         </div>
 
-        <div className="border-t border-[#ECEAE4] pt-5">
-          <PhotoUploader
-            value={photoUrl}
-            onChange={(url) => {
-              setPhotoUrl(url)
-              setFieldErrors((prev) => ({ ...prev, photo_url: undefined }))
-            }}
-            onUploadingChange={setUploading}
-            error={fieldErrors.photo_url}
-          />
-        </div>
-
         {formError && (
           <p
             role="alert"
-            className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]"
+            className="rounded-xl bg-[#F8ECEC] px-4 py-3 text-sm font-medium text-[#7A1D1D]"
           >
             {formError}
           </p>

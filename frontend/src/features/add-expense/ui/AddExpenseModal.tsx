@@ -305,7 +305,7 @@ export function AddExpenseModal({
           {error && (
             <p
               role="alert"
-              className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-sm text-[#991B1B]"
+              className="rounded-xl bg-[#F8ECEC] px-3.5 py-2.5 text-sm font-medium text-[#7A1D1D]"
             >
               {error}
             </p>

@@ -4,10 +4,10 @@ interface StatusBadgeProps {
 }
 
 const STYLES: Record<StatusBadgeProps['variant'], string> = {
-  urgent: 'bg-[#FEF2F2] text-[#B91C1C] ring-1 ring-inset ring-[#FECACA]',
-  closed: 'bg-[#F0FDF4] text-[#15803D] ring-1 ring-inset ring-[#BBF7D0]',
-  open: 'bg-[#F3F2EE] text-[#141517] ring-1 ring-inset ring-[#E6E3DC]',
-  neutral: 'bg-white/95 text-[#141517] ring-1 ring-inset ring-[#E6E3DC]',
+  urgent: 'bg-[#FDECEC] text-[#B42318]',
+  closed: 'bg-[#EAF6EE] text-[#15803D]',
+  open: 'bg-[#F3F2EE] text-[#141517]',
+  neutral: 'bg-white/95 text-[#141517]',
 }
 
 export function StatusBadge({ variant, label }: StatusBadgeProps) {

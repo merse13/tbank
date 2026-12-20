@@ -178,7 +178,7 @@ export function PetDetailPage() {
             />
 
             {isClosed ? (
-              <div className="flex items-center gap-2.5 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-sm font-medium text-[#15803D]">
+              <div className="flex items-center gap-2.5 rounded-xl bg-[#EAF6EE] px-4 py-3 text-sm font-medium text-[#15803D]">
                 <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>
                   Нужная сумма собрана. Ниже — все пожертвования и подтверждённые

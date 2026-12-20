@@ -35,11 +35,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto flex items-start gap-3 rounded-2xl border bg-white px-4 py-3.5 text-sm text-[#141517] shadow-lg ${
-              toast.variant === 'success'
-                ? 'border-[#BBF7D0]'
-                : 'border-[#FECACA]'
-            }`}
+            className="pointer-events-auto flex items-start gap-3 rounded-2xl bg-white px-4 py-3.5 text-sm text-[#141517] shadow-[0_8px_28px_rgba(20,21,23,0.12)]"
           >
             {toast.variant === 'success' ? (
               <CheckCircle2

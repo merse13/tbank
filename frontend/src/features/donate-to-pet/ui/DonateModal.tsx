@@ -160,7 +160,7 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
 
         {completed ? (
           <div className="mt-6 space-y-5 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F0FDF4] text-[#15803D] ring-1 ring-[#BBF7D0]">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EAF6EE] text-[#15803D]">
               {completed.justClosed ? (
                 <PartyPopper className="h-7 w-7" />
               ) : (
@@ -312,7 +312,7 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
             {error && (
               <p
                 role="alert"
-                className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-sm text-[#991B1B]"
+                className="rounded-xl bg-[#F8ECEC] px-3.5 py-2.5 text-sm font-medium text-[#7A1D1D]"
               >
                 {error}
               </p>

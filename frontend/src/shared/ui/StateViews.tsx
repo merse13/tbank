@@ -13,20 +13,20 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="flex flex-col gap-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-2xl bg-[#F8ECEC] px-4 py-3.5 text-sm text-[#7A1D1D] sm:flex-row sm:items-center sm:justify-between sm:px-5"
     >
       <div className="flex items-start gap-2.5">
         <AlertTriangle
-          className="mt-0.5 h-5 w-5 shrink-0 text-[#C81E1E]"
+          className="mt-0.5 h-5 w-5 shrink-0 text-[#B42318]"
           aria-hidden="true"
         />
-        <p className="leading-snug">{message}</p>
+        <p className="font-medium leading-snug">{message}</p>
       </div>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#FCA5A5] bg-white px-4 py-2 text-sm font-medium text-[#991B1B] transition-colors hover:bg-[#FEF2F2]"
+          className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-medium text-[#141517] transition-colors hover:bg-[#F3F2EE]"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           {retryLabel}
