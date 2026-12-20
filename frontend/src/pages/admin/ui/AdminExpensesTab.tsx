@@ -110,16 +110,16 @@ export function AdminExpensesTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#E6E3DC] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-nowrap items-center justify-between gap-2 rounded-2xl border border-[#E6E3DC] bg-white p-4">
+        <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 sm:flex-none">
           <Select<ExpenseCategory | ''>
             ariaLabel="Фильтр по категории"
             value={categoryFilter}
             onChange={setCategoryFilter}
-            className="w-44"
-            buttonClassName="!min-h-[42px] !text-sm"
+            className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+            buttonClassName="!min-h-[42px] !px-2.5 !text-xs font-medium whitespace-nowrap sm:!px-3.5 sm:!text-sm"
             options={[
-              { value: '', label: 'Все категории' },
+              { value: '', label: 'Категория' },
               { value: 'medical', label: CATEGORY_LABELS.medical },
               { value: 'food', label: CATEGORY_LABELS.food },
               { value: 'shelter', label: CATEGORY_LABELS.shelter },
@@ -132,10 +132,11 @@ export function AdminExpensesTab({
             ariaLabel="Фильтр по питомцу"
             value={petIdFilter}
             onChange={setPetIdFilter}
-            className="w-48"
-            buttonClassName="!min-h-[42px] !text-sm"
+            menuAlign="right"
+            className="min-w-0 flex-1 sm:w-48 sm:flex-none"
+            buttonClassName="!min-h-[42px] !px-2.5 !text-xs font-medium whitespace-nowrap sm:!px-3.5 sm:!text-sm"
             options={[
-              { value: '', label: 'Все питомцы' },
+              { value: '', label: 'Питомец' },
               ...pets.map((p) => ({
                 value: String(p.id),
                 label: p.name,
@@ -147,10 +148,12 @@ export function AdminExpensesTab({
         <button
           type="button"
           onClick={onCreateExpense}
-          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FFDD2D] px-4 text-sm font-semibold text-[#141517] transition-colors hover:bg-[#F5CF1B]"
+          aria-label="Добавить расход"
+          title="Добавить расход"
+          className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FFDD2D] text-sm font-semibold text-[#141517] transition-colors hover:bg-[#F5CF1B] sm:w-auto sm:px-4"
         >
           <Plus className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
-          Добавить расход
+          <span className="hidden sm:inline">Добавить расход</span>
         </button>
       </div>
 
