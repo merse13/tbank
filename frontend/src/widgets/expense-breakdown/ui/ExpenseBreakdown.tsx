@@ -16,8 +16,8 @@ export function ExpenseBreakdown({
       aria-label="Структура расходов по категориям"
       className="rounded-2xl border border-[#E6E3DC] bg-white p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-[-0.015em] text-[#141517]">
             Структура расходов
           </h2>
@@ -25,7 +25,7 @@ export function ExpenseBreakdown({
             Доли рассчитываются автоматически от суммы всех внесённых расходов
           </p>
         </div>
-        <span className="text-sm font-semibold text-[#141517] tabular-nums">
+        <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#141517] tabular-nums">
           Итого: {formatBYN(totalSpent)}
         </span>
       </div>

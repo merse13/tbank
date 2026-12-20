@@ -192,8 +192,8 @@ export function AdminOverviewTab({
             aria-label="Очередь заявок по статусам"
             className="rounded-2xl border border-[#E6E3DC] bg-white p-5 sm:p-6"
           >
-            <div className="flex items-baseline justify-between gap-2">
-              <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="min-w-0">
                 <h3 className="text-lg font-semibold tracking-[-0.015em] text-[#141517]">
                   Воронка заявок
                 </h3>
@@ -201,7 +201,7 @@ export function AdminOverviewTab({
                   Нажмите на статус, чтобы сразу открыть нужную выборку
                 </p>
               </div>
-              <span className="text-sm font-semibold text-[#141517] tabular-nums">
+              <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#141517] tabular-nums">
                 Всего: {overview.adoption_requests_total}
               </span>
             </div>
