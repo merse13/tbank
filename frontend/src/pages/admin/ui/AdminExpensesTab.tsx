@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Pencil, Plus, Receipt, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Receipt, Search, Trash2, X } from 'lucide-react'
 import { ApiError } from '@/shared/api'
 import { formatBYN, formatDate, useToast } from '@/shared/lib'
 import {
@@ -33,7 +33,6 @@ interface AdminExpensesTabProps {
 
 export function AdminExpensesTab({
   token,
-  pets,
   refreshKey,
   onCreateExpense,
   onEditExpense,
@@ -43,7 +42,7 @@ export function AdminExpensesTab({
   const { showToast } = useToast()
 
   const [categoryFilter, setCategoryFilter] = useState<ExpenseCategory | ''>('')
-  const [petIdFilter, setPetIdFilter] = useState('')
+  const [searchInput, setSearchInput] = useState('')
 
   const [items, setItems] = useState<ExpenseWithPet[]>([])
   const [loading, setLoading] = useState(true)
@@ -58,11 +57,7 @@ export function AdminExpensesTab({
     setLoading(true)
     setError(null)
     try {
-      const data = await getAdminExpenses(
-        token,
-        categoryFilter,
-        petIdFilter ? Number(petIdFilter) : null,
-      )
+      const data = await getAdminExpenses(token, categoryFilter, null)
       setItems(data.items)
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -77,7 +72,7 @@ export function AdminExpensesTab({
     } finally {
       setLoading(false)
     }
-  }, [token, categoryFilter, petIdFilter, onUnauthorized])
+  }, [token, categoryFilter, onUnauthorized])
 
   useEffect(() => {
     void loadExpenses()
@@ -106,20 +101,67 @@ export function AdminExpensesTab({
     }
   }
 
-  const filteredTotal = items.reduce((sum, item) => sum + item.amount, 0)
+  const normalizedSearch = searchInput.trim().toLowerCase()
+  const visibleItems = normalizedSearch
+    ? items.filter(
+        (item) =>
+          item.title.toLowerCase().includes(normalizedSearch) ||
+          (item.pet_name ?? '').toLowerCase().includes(normalizedSearch),
+      )
+    : items
+
+  const filteredTotal = visibleItems.reduce((sum, item) => sum + item.amount, 0)
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-nowrap items-center justify-between gap-2 rounded-2xl border border-[#E6E3DC] bg-white p-4">
-        <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 sm:flex-none">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#E6E3DC] bg-white p-4">
+        <div className="flex flex-nowrap items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#787C82]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Поиск по питомцу или расходу..."
+              aria-label="Поиск по питомцу или расходу"
+              className="min-h-[42px] w-full rounded-xl border border-[#D4D0C7] bg-white pr-9 pl-10 text-sm text-[#141517] focus:border-[#141517] focus:outline-none"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => setSearchInput('')}
+                aria-label="Очистить поиск"
+                className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[#5C6066] hover:bg-[#F3F2EE]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onCreateExpense}
+            aria-label="Добавить расход"
+            title="Добавить расход"
+            className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FFDD2D] text-sm font-semibold text-[#141517] transition-colors hover:bg-[#F5CF1B] sm:w-auto sm:px-4"
+          >
+            <Plus className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
+            <span className="hidden sm:inline">Добавить расход</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
           <Select<ExpenseCategory | ''>
             ariaLabel="Фильтр по категории"
+            placeholder="Категория"
             value={categoryFilter}
             onChange={setCategoryFilter}
-            className="min-w-0 flex-1 sm:w-44 sm:flex-none"
-            buttonClassName="!min-h-[42px] !px-2.5 !text-xs font-medium whitespace-nowrap sm:!px-3.5 sm:!text-sm"
+            className="min-w-0 flex-1 sm:w-52 sm:flex-none"
+            buttonClassName="!min-h-[40px] !text-sm font-medium"
             options={[
-              { value: '', label: 'Категория' },
               { value: 'medical', label: CATEGORY_LABELS.medical },
               { value: 'food', label: CATEGORY_LABELS.food },
               { value: 'shelter', label: CATEGORY_LABELS.shelter },
@@ -127,34 +169,18 @@ export function AdminExpensesTab({
               { value: 'other', label: CATEGORY_LABELS.other },
             ]}
           />
-
-          <Select
-            ariaLabel="Фильтр по питомцу"
-            value={petIdFilter}
-            onChange={setPetIdFilter}
-            menuAlign="right"
-            className="min-w-0 flex-1 sm:w-48 sm:flex-none"
-            buttonClassName="!min-h-[42px] !px-2.5 !text-xs font-medium whitespace-nowrap sm:!px-3.5 sm:!text-sm"
-            options={[
-              { value: '', label: 'Питомец' },
-              ...pets.map((p) => ({
-                value: String(p.id),
-                label: p.name,
-              })),
-            ]}
-          />
+          {categoryFilter && (
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('')}
+              aria-label="Сбросить категорию"
+              title="Сбросить категорию"
+              className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl text-[#5C6066] transition-colors hover:bg-[#ECEAE4] hover:text-[#141517]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
-
-        <button
-          type="button"
-          onClick={onCreateExpense}
-          aria-label="Добавить расход"
-          title="Добавить расход"
-          className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FFDD2D] text-sm font-semibold text-[#141517] transition-colors hover:bg-[#F5CF1B] sm:w-auto sm:px-4"
-        >
-          <Plus className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
-          <span className="hidden sm:inline">Добавить расход</span>
-        </button>
       </div>
 
       {error && <ErrorBanner message={error} onRetry={loadExpenses} />}
@@ -165,7 +191,7 @@ export function AdminExpensesTab({
             <div key={idx} className="h-14 rounded-xl bg-[#F3F2EE]" />
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <EmptyState
           title="Расходов пока нет"
           description="Попробуйте изменить фильтр или добавьте новую запись в реестр."
@@ -173,7 +199,7 @@ export function AdminExpensesTab({
       ) : (
         <div className="space-y-3">
           <p className="text-right text-xs text-[#5C6066] tabular-nums">
-            Записей: <strong className="font-semibold text-[#141517]">{items.length}</strong>{' '}
+            Записей: <strong className="font-semibold text-[#141517]">{visibleItems.length}</strong>{' '}
             · По выборке:{' '}
             <strong className="font-semibold text-[#141517]">
               {formatBYN(filteredTotal)}
@@ -181,7 +207,7 @@ export function AdminExpensesTab({
           </p>
 
           <ul className="divide-y divide-[#ECEAE4] overflow-hidden rounded-2xl border border-[#E6E3DC] bg-white">
-            {items.map((item) => (
+            {visibleItems.map((item) => (
               <li
                 key={item.id}
                 className="flex flex-col justify-between gap-3 px-4 py-4 transition-colors hover:bg-[#FAF9F6] sm:flex-row sm:items-center sm:px-5"
