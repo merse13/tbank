@@ -25,7 +25,7 @@ All developers MUST follow the frozen API contract and schema in [AGENTS.md](AGE
 - [ ] Implement `internal/db`:
   - [ ] Auto-create parent directory for `DB_PATH` and `UPLOAD_DIR`.
   - [ ] Open SQLite with `WAL`, `foreign_keys=ON`, `busy_timeout=5000`, `SetMaxOpenConns(1)`.
-  - [ ] Run idempotent `CREATE TABLE IF NOT EXISTS` migrations for `pets`, `donations`, `expenses`.
+  - [ ] Run idempotent `CREATE TABLE IF NOT EXISTS` migrations for `pets`, `donations`, `expenses`, `adoption_requests`.
   - [ ] Implement idempotent seed (`COUNT(*) FROM pets == 0`): 8 realistic Russian-language shelter pets (cats, dogs, other; mix of urgent/open/closed), matching donations so `SUM(donations.amount WHERE pet_id = p.id) == p.collected_amount` for every pet, and 6 expenses across all 5 categories (`medical`, `food`, `shelter`, `sterilization`, `other`).
 
 #### 1.2 Middleware & Error Handling
@@ -39,7 +39,8 @@ All developers MUST follow the frozen API contract and schema in [AGENTS.md](AGE
 - [ ] `POST /api/uploads` — enforces 5 MB limit (`http.MaxBytesReader`), validates actual magic bytes (`image/jpeg`, `image/png`, `image/webp`), saves `<uuid>.<ext>` into `UPLOAD_DIR`, returns `{ "url": "/uploads/<uuid>.<ext>" }`.
 - [ ] `GET /uploads/{filename}` — safely serves files from `UPLOAD_DIR` (reject path traversal).
 - [ ] `GET /api/pets` — supports `species`, `status`, `urgent`, `q` filters via parameterized SQL; returns `{ "items", "total" }` (always `[]`, never `null`).
-- [ ] `GET /api/pets/{id}` — returns pet + its `donations` (`DESC`) + its `expenses` (`DESC`); returns `404 NOT_FOUND` if missing.
+- [ ] `GET /api/pets/{id}` — returns pet + its `donations` (`DESC`) + its `expenses` (`DESC`) + `adoption_requests_count` (no public PII); returns `404 NOT_FOUND` if missing.
+- [ ] `POST /api/pets/{id}/adopt` — validates `applicant_name`, `contact`, optional `message`, saves row in `adoption_requests` (works for both `open` and `closed` fundraising status), returns `201` with `{ "request", "adoption_requests_count" }`.
 - [ ] `POST /api/pets` — validates all fields strictly per `AGENTS.md`, inserts with `collected_amount = 0, status = 'open'`, returns `201`.
 - [ ] `POST /api/donations` — validates payload, executes atomic SQLite transaction (verify pet exists and is not already `closed` else `400 VALIDATION_ERROR` -> insert donation -> increment `collected_amount` -> auto-set `status = 'closed'` if `collected_amount >= goal_amount`), returns `201` with `{ "donation", "pet", "summary" }`.
 - [ ] `GET /api/donations` — returns recent donations joined with `pet_name` (`limit` default 20, max 100, optional `pet_id`).
@@ -74,7 +75,7 @@ All developers MUST follow the frozen API contract and schema in [AGENTS.md](AGE
 - [ ] On submit (`201`): show success toast and navigate directly to the new pet's card or catalog with refreshed list.
 
 #### 2.4 Pet Detail Page (`/pets/:id`) & Donate Modal
-- [ ] Pet Detail page: large photo, full story, shelter info, progress bar, big **"Поддержать питомца"** CTA, two tabs/sections below: **Пожертвования** (donor feed with wishes) and **Расходы на питомца** (receipts & amounts).
+- [ ] Pet Detail page: large photo, full story, shelter info, progress bar, primary **"Забрать в семью"** CTA (opens `AdoptModal` with name, phone/Telegram contact, optional comment -> `POST /api/pets/{id}/adopt`, shows confirmation & persisted interest counter), big **"Поддержать питомца"** CTA, two tabs/sections below: **Пожертвования** (donor feed with wishes) and **Расходы на питомца** (receipts & amounts).
 - [ ] `DonateModal` (works from both Catalog and Pet Detail):
   - [ ] Quick amount/need presets: `5 BYN — Корм`, `15 BYN — Лекарства`, `30 BYN — Прививка`, `50 BYN — Лечение` + custom integer amount input.
   - [ ] Donor name input + **"Помочь анонимно"** checkbox.
@@ -111,21 +112,24 @@ All developers MUST follow the frozen API contract and schema in [AGENTS.md](AGE
 ### Track 4: Integration, QA & Pitch (Shared or Dev 4)
 
 - [ ] Test clean-machine setup following [README.md](README.md) step-by-step from scratch.
-- [ ] Prepare 3-minute demo script and 1 concise slide/talking point on limitations & roadmap.
-- [ ] Execute the Mandatory Pre-Demo Checklist below at least 30 minutes before deadline.
+- [ ] Prepare 7-minute defense script:
+  - ~3 min live demo: catalog -> pet detail & **"Забрать в семью"** -> add pet -> donate & updated totals -> honest report.
+  - ~4 min pitch & Q&A: tech stack, team roles, what didn't make it & why, honest disclosure of simulated payments & roadmap.
+- [ ] Execute the Mandatory Pre-Demo Checklist below at least 15 minutes before deadline.
 
 ---
 
-## 3. Hourly Execution Timeline (5-6 Hours)
+## 3. Execution Timeline (2 Hours / 120 Minutes)
+
+> Rule from hackathon brief: **no bonuses until all 4 Core MVP functions work end-to-end and survive restart.** Cut any unfinished bonus cleanly instead of showing a broken button (−5…−10 penalty).
 
 | Time | Milestone | Goal |
 | --- | --- | --- |
-| **Hour 1** | **Scaffold & Contract Check** | Backend skeleton + SQLite migrations/seed running on `:8080`; Frontend Vite+TS+Tailwind + proxy + API client running on `:5173`. |
-| **Hour 2** | **Core MVP Backend + Catalog** | All core Go endpoints (`/pets`, `/donations`, `/uploads`, `/summary`) tested; Catalog & Pet Detail pages showing real SQLite data. |
-| **Hour 3** | **Full E2E MVP Freeze** | Add Pet + Donate flow + live totals working end-to-end. **Checkpoint: test reload + backend restart right here.** |
-| **Hour 4** | **Transparency & 3 Bonuses** | Reports page, category breakdown, Expense Ledger + Add Expense, CSV export, auto-close badge, photo upload polished. |
-| **Hour 5** | **UX Polish & Mobile QA** | `375px` mobile fixes, empty/error states, validation messages, Russian copy pass, seed data quality check. |
-| **Last 30-45 min** | **Feature Freeze & Jury Test** | Zero new features. Clean clone test via `README.md`, secrets audit, 2 full demo rehearsals. |
+| **0–20 min** | **Scaffold & Contract** | Backend skeleton + SQLite migrations/seed + `seed_assets/` on `:8080`; Frontend Vite+TS+Tailwind + proxy + types/API client on `:5173`. |
+| **20–60 min** | **Core MVP (4 Functions)** | Catalog, Add Pet, Pet Detail + **"Забрать в семью"** (`POST /api/pets/{id}/adopt`), Donate, and basic Reports (`GET /api/summary` + seeded expenses ledger). |
+| **60–75 min** | **MVP Freeze & Persistence** | Verify browser reload + backend restart right here. Fix any blocking bugs before touching bonuses. |
+| **75–100 min** | **Bonuses (One at a Time)** | Real photo uploads, smart filters (`species`, `status`, `urgent`, `q`), auto-close + wishes/anonymous presets, category breakdown, `AddExpenseModal`, CSV export (ship only finished ones). |
+| **100–120 min** | **Feature Freeze & Jury Test** | Zero new features. `375px` mobile check, clean `README.md` launch test, secrets check (`git status`), 7-minute defense rehearsal. |
 
 ---
 
@@ -134,12 +138,13 @@ All developers MUST follow the frozen API contract and schema in [AGENTS.md](AGE
 Run every item right before the pitch:
 
 - [ ] **Clean README Start:** Follow [README.md](README.md) commands verbatim — both backend and frontend start with zero manual hacks.
-- [ ] **Scenario 1 (Catalog & Filters):** Seeded pets load; search, species, and urgent filters work cleanly.
-- [ ] **Scenario 2 (Add Pet):** Add a new pet with an uploaded photo -> appears immediately in catalog.
-- [ ] **Scenario 3 (Donate & Totals):** Donate to the new pet -> pet progress bar, donation feed, and global collected total update immediately.
-- [ ] **Scenario 4 (Auto-Close):** Donate enough to reach 100% of a pet's goal -> status switches to **"Сбор закрыт"** automatically.
-- [ ] **Scenario 5 (Transparency):** Open `/reports` -> total collected, total spent, and balance match reality; add an expense -> totals update; click **CSV export** -> valid UTF-8 file downloads and opens cleanly.
-- [ ] **Scenario 6 (Persistence — CRITICAL):** Hard-refresh browser (`Ctrl+Shift+R`), stop Go server (`Ctrl+C`), restart Go server (`go run ./cmd/server`), refresh browser -> newly added pet, photo, donation, and expense are ALL still there (and seed data did NOT duplicate).
-- [ ] **Scenario 7 (Validation & Error Safety):** Try submitting `amount = -5` or empty pet name -> clean human-readable error message, zero 500s, zero raw SQL errors.
-- [ ] **Scenario 8 (Mobile `375px`):** Check all 4 pages on mobile viewport — clean layout, no overflow.
-- [ ] **Scenario 9 (Security Audit):** Run `git status` and search repo for keys/tokens/`.env` — confirm zero secrets committed.
+- [ ] **Scenario 1 (Catalog & Filters):** Seeded pets load with photos (`backend/seed_assets/`); search, species, and urgent filters work cleanly.
+- [ ] **Scenario 2 (Pet Detail & Adopt):** Open a pet card, click **"Забрать в семью"**, submit name + contact -> confirmation appears and `adoption_requests_count` persists across reload/restart.
+- [ ] **Scenario 3 (Add Pet):** Add a new pet with an uploaded photo -> appears immediately in catalog.
+- [ ] **Scenario 4 (Donate & Totals):** Donate to the new pet -> pet progress bar, donation feed, and global collected total update immediately.
+- [ ] **Scenario 5 (Auto-Close, if shipped):** Donate enough to reach 100% of a pet's goal -> status switches to **"Сбор закрыт"** automatically and subsequent donation is cleanly rejected.
+- [ ] **Scenario 6 (Transparency):** Open `/reports` -> total collected, total spent, and balance match reality; if `AddExpenseModal` / CSV export are shipped, verify both work cleanly (otherwise hide unfinished controls).
+- [ ] **Scenario 7 (Persistence — CRITICAL):** Hard-refresh browser (`Ctrl+Shift+R`), stop Go server (`Ctrl+C`), restart Go server (`go run ./cmd/server`), refresh browser -> newly added pet, adoption request count, photo, donation, and expense are ALL still there (and seed data did NOT duplicate).
+- [ ] **Scenario 8 (Validation & Error Safety):** Try submitting `amount = -5` or empty pet name -> clean human-readable error message, zero 500s, zero raw SQL errors.
+- [ ] **Scenario 9 (Mobile `375px`):** Check all 4 pages on mobile viewport — clean layout, no overflow.
+- [ ] **Scenario 10 (Security Audit):** Run `git status` and search repo for keys/tokens/`.env` — confirm zero secrets committed.

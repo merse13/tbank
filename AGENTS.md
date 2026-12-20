@@ -8,10 +8,12 @@ Shared engineering contract for all developers and AI coding agents working in `
 A web platform for targeted animal shelter fundraising with live, auditable financial transparency.
 
 ### Core MVP + 3 Committed Bonus Features
-- **Core MVP:** Pet catalog -> Add new pet -> Donate -> Updated pet progress & global totals -> Survives browser reload AND backend restart.
+- **Core MVP (4 mandatory functions from hackathon brief):** Pet catalog -> Add new pet -> Pet detail with **"Забрать в семью"** adoption interest form -> Donate -> Honest report (collected/spent/balance) -> Survives browser reload AND backend restart.
 - **Bonus 1 (Transparency 2.0):** Itemized expense ledger linked to pets/categories, receipt image upload/preview, category breakdown visualization, and live CSV financial report export.
 - **Bonus 2 (Live Feed + Auto-Close):** Atomic transaction on donation increments `collected_amount`, auto-closes the fundraiser (`status = 'closed'`) when `collected_amount >= goal_amount`, supports donor wishes + anonymous mode + quick need/amount presets.
 - **Bonus 3 (Real Photo Uploads + Smart Filters):** Local disk image upload (`POST /api/uploads`) persisted across restarts, plus multi-criteria filtering (`species`, `status`, `urgent`, search query `q`).
+
+> Rule: Do **not** start bonuses until all 4 Core MVP functions pass reload + backend restart. Never demo an unfinished feature or broken button (−5…−10 penalty).
 
 ### Rubric Targets & Zero-Tolerance Penalties
 | Criterion | Points | Non-Negotiable Requirement |
@@ -111,6 +113,15 @@ CREATE TABLE IF NOT EXISTS expenses (
     spent_at TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS adoption_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pet_id INTEGER NOT NULL REFERENCES pets(id) ON DELETE RESTRICT,
+    applicant_name TEXT NOT NULL,
+    contact TEXT NOT NULL,
+    message TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
 ```
 
 ### Seeding Rules (Critical)
@@ -146,7 +157,8 @@ Standard error codes: `VALIDATION_ERROR` (400), `NOT_FOUND` (404), `PAYLOAD_TOO_
    - `200`: `{ "items": [Pet], "total": number }`
 
 3. **`GET /api/pets/{id}`**
-   - `200`: `{ "pet": Pet, "donations": [Donation], "expenses": [Expense] }`
+   - `200`: `{ "pet": Pet, "donations": [Donation], "expenses": [Expense], "adoption_requests_count": number }`
+   - Never expose applicant contact info (`applicant_name`, `contact`, `message`) on this public endpoint.
    - `404`: `NOT_FOUND`
 
 4. **`POST /api/pets`**
@@ -240,6 +252,18 @@ Standard error codes: `VALIDATION_ERROR` (400), `NOT_FOUND` (404), `PAYLOAD_TOO_
     - Sets `Content-Type: text/csv; charset=utf-8` (with UTF-8 BOM `\xEF\xBB\xBF` so Excel opens Cyrillic cleanly) and `Content-Disposition: attachment; filename="daylapu-report.csv"`.
     - Exports chronological ledger rows (`type,date,pet_name,category_or_purpose,title_or_donor,amount_byn`).
 
+12. **`POST /api/pets/{id}/adopt`**
+    - Request JSON:
+      ```json
+      {
+        "applicant_name": "Мария",
+        "contact": "@maria_minsk",
+        "message": "Есть опыт с кошками, готова приехать на знакомство."
+      }
+      ```
+    - Validation: `id` positive int (existing pet, `404 NOT_FOUND` if missing; allowed for both `open` and `closed` fundraising status), `applicant_name` 1..60 runes, `contact` 3..120 runes, `message` optional max 300 runes.
+    - `201`: `{ "request": AdoptionRequest, "adoption_requests_count": number }`
+
 ## 6. Security, Frontend UX & Quality Rules
 
 - **SQL Safety:** Parameterized queries (`?`) only. Zero string interpolation in SQL.
@@ -257,4 +281,4 @@ See [PLAN.md](PLAN.md) for the full role-by-role task checklist and timeline, an
 - **Backend Dev:** `backend/**`
 - **Frontend Core Dev:** `frontend/src/api/**`, `frontend/src/types/**`, `CatalogPage`, `PetDetailPage`, `AddPetPage`, `DonateModal`
 - **Frontend Transparency & UX Dev:** `ReportsPage`, `SummaryBanner`, `ExpenseLedger`, `AddExpenseModal`, shared UI components & mobile polish
-- **QA / Integration / Pitch (shared or Dev 4):** clean-machine launch test, persistence test, mobile check, 3-minute demo script
+- **QA / Integration / Pitch (shared or Dev 4):** clean-machine launch test, persistence test, mobile check, 7-minute defense (live demo + stack, roles, honest limitations & roadmap)

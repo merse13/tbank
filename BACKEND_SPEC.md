@@ -54,6 +54,7 @@ backend/
     │   ├── pet.go               # Pet queries + filter builder
     │   ├── donation.go          # Atomic donation tx + feed query
     │   ├── expense.go           # Expense insert/list + pet existence check
+    │   ├── adoption.go          # Adoption request insert + count
     │   ├── summary.go           # SQL aggregations for /api/summary
     │   └── report.go            # Chronological UNION ALL query for CSV export
     ├── service/
@@ -62,6 +63,7 @@ backend/
     │   ├── pet.go
     │   ├── donation.go
     │   ├── expense.go
+    │   ├── adoption.go
     │   ├── summary.go
     │   └── report.go
     ├── handler/
@@ -71,6 +73,7 @@ backend/
     │   ├── pet.go
     │   ├── donation.go
     │   ├── expense.go
+    │   ├── adoption.go
     │   ├── summary.go
     │   ├── upload.go            # POST /api/uploads & GET /uploads/{filename}
     │   └── report.go            # GET /api/reports/export.csv
@@ -120,6 +123,7 @@ Exact match to `AGENTS.md`:
 - `pets`: `id`, `name`, `species` (`cat|dog|other`), `age`, `shelter_name`, `description`, `photo_url`, `goal_amount > 0`, `collected_amount >= 0`, `status` (`open|closed`), `is_urgent` (`0|1`), `created_at` (RFC3339 UTC).
 - `donations`: `id`, `pet_id` (`NOT NULL REFERENCES pets(id) ON DELETE RESTRICT`), `donor_name`, `is_anonymous` (`0|1`), `amount > 0`, `purpose`, `message`, `created_at` (RFC3339 UTC).
 - `expenses`: `id`, `pet_id` (`NULLABLE REFERENCES pets(id) ON DELETE SET NULL`), `category` (`food|medical|shelter|sterilization|other`), `title`, `amount > 0`, `receipt_url`, `spent_at` (`YYYY-MM-DD`), `created_at` (RFC3339 UTC).
+- `adoption_requests`: `id`, `pet_id` (`NOT NULL REFERENCES pets(id) ON DELETE RESTRICT`), `applicant_name`, `contact`, `message`, `created_at` (RFC3339 UTC).
 
 ### 5.3 Idempotent Seed Invariants
 Run inside a transaction only if `SELECT COUNT(*) FROM pets` equals `0`:
@@ -170,6 +174,7 @@ Codes & HTTP statuses:
 - `DonationWithPet`: embeds `Donation` + `pet_name`
 - `Expense`: `id`, `pet_id` (`*int64`), `category`, `title`, `amount`, `receipt_url`, `spent_at`, `created_at`
 - `ExpenseWithPet`: embeds `Expense` + `pet_name` (`*string`)
+- `AdoptionRequest`: `id`, `pet_id`, `applicant_name`, `contact`, `message`, `created_at`
 - `CategoryTotal`: `category`, `amount`
 - `Summary`: `total_collected`, `total_spent`, `balance`, `donations_count`, `pets_total`, `pets_closed`, `expenses_by_category` (`[]CategoryTotal`, ordered by `amount DESC`, never `null`)
 
@@ -221,9 +226,10 @@ Execution order (outermost -> innermost):
 ### 8.3 `GET /api/pets/{id}`
 - `400` if `id` is not a positive integer.
 - `404` if pet does not exist.
-- `200`: `{ "pet": Pet, "donations": Donation[], "expenses": Expense[] }`
+- `200`: `{ "pet": Pet, "donations": Donation[], "expenses": Expense[], "adoption_requests_count": int }`
   - `donations` sorted by `created_at DESC, id DESC`.
   - `expenses` sorted by `spent_at DESC, created_at DESC, id DESC`.
+  - `adoption_requests_count` is `COUNT(*)` from `adoption_requests WHERE pet_id = ?` (never expose applicant PII/contacts on this public endpoint).
   - Both arrays serialized as `[]` if empty.
 
 ### 8.4 `POST /api/pets`
@@ -326,6 +332,16 @@ Execution order (outermost -> innermost):
 - Use `encoding/csv.Writer` (proper RFC 4180 quoting/escaping for commas, quotes, newlines).
 - Neutralize CSV formula injection in text columns (`pet_name`, `category_or_purpose`, `title_or_donor`): if a cell starts with `=`, `+`, `-`, `@`, `\t`, or `\r`, prefix it with `'`. Do **not** prefix the numeric `amount_byn` column (expenses must stay negative numbers like `-120`).
 
+### 8.13 `POST /api/pets/{id}/adopt`
+- Path param `{id}`: positive integer (`400 VALIDATION_ERROR` if invalid).
+- Body fields & validation (all text fields trimmed via `strings.TrimSpace`):
+  - `applicant_name`: required, 1..60 runes.
+  - `contact`: required, 3..120 runes (phone, email, or Telegram handle).
+  - `message`: optional, max 300 runes.
+- Allowed for both `open` and `closed` fundraising pets (fundraising completion does not mean the pet is adopted).
+- Inside transaction: verify pet exists (`404 NOT_FOUND` if missing), insert into `adoption_requests`, read updated `adoption_requests_count` for this `pet_id`, commit.
+- `201`: `{ "request": AdoptionRequest, "adoption_requests_count": int }`
+
 ---
 
 ## 9. Verification Matrix (`internal/app_test.go` + `curl`)
@@ -351,3 +367,8 @@ The automated test suite must verify:
    - Path traversal attempts rejected safely: raw `/uploads/../secret` (normalized to `301` by `http.ServeMux` before reaching the handler) and encoded `/uploads/%2e%2e/secret` (rejected by handler with `400` or `404`).
 10. `GET /api/reports/export.csv` starts with UTF-8 BOM, contains expected header, Cyrillic values, donations and negative expenses.
 11. `CORS` preflight `OPTIONS` returns `204` with expected headers for configured origin.
+12. `POST /api/pets/{id}/adopt`:
+    - Creates adoption request (`201`), increments `adoption_requests_count` returned by both `POST` and `GET /api/pets/{id}`.
+    - Public `GET /api/pets/{id}` does **not** leak `contact` or `applicant_name`.
+    - Works for `closed` fundraising pets too.
+    - Invalid `{id}` -> `400`, missing pet -> `404`, empty name/contact -> `400 VALIDATION_ERROR`.

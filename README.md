@@ -11,6 +11,7 @@ Web platform for animal shelter crowdfunding and transparent charity reporting. 
 ## Features
 
 - Pet catalog with search, species/status/urgency filters, and live fundraising progress
+- Pet detail page with "Adopt" (interest request) form persisted in SQLite
 - Add pet form with real image upload and server-side validation
 - Donation flow with quick presets, donor wishes/anonymous option, atomic totals update, and automatic goal closing
 - Transparency report: total collected, total spent, current balance, expense category breakdown, itemized expense ledger with receipts, and CSV report export
@@ -64,7 +65,8 @@ Configured via `.env` or shell environment (see `.env.example`):
 
 - `GET /api/health` - Service and SQLite database health check
 - `GET /api/pets` - List pets (`species`, `status`, `urgent`, `q`)
-- `GET /api/pets/{id}` - Pet details with linked donations and expenses
+- `GET /api/pets/{id}` - Pet details with linked donations, expenses, and adoption request count
+- `POST /api/pets/{id}/adopt` - Submit an adoption interest request for a pet
 - `POST /api/pets` - Create a new pet fundraising card
 - `POST /api/uploads` - Upload JPEG/PNG/WebP image (max 5 MB)
 - `POST /api/donations` - Create a donation and atomically update pet/global totals
