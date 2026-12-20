@@ -6,6 +6,7 @@ import {
   Plus,
   ReceiptText,
 } from 'lucide-react'
+import { getExportCsvUrl } from '@/entities/summary'
 import { ErrorBanner } from '@/shared/ui'
 import { FinancialSummary } from '@/widgets/financial-summary'
 import { ExpenseBreakdown } from '@/widgets/expense-breakdown'
@@ -72,7 +73,7 @@ export function AdminOverviewTab({
             Расход
           </button>
           <a
-            href="/api/reports/export.csv"
+            href={getExportCsvUrl()}
             download="daylapu-report.csv"
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#D4D0C7] bg-white px-3.5 text-sm font-medium text-[#141517] transition-colors hover:bg-[#F7F6F2]"
           >

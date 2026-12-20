@@ -1,7 +1,10 @@
 const numberFmt = new Intl.NumberFormat('ru-BY')
 
+export const CURRENCY =
+  ((import.meta.env.VITE_CURRENCY as string | undefined) || 'BYN').trim() || 'BYN'
+
 export function formatBYN(amount: number): string {
-  return `${numberFmt.format(Math.round(amount))} BYN`
+  return `${numberFmt.format(Math.round(amount))} ${CURRENCY}`
 }
 
 export function formatDate(iso: string): string {

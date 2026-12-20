@@ -1,4 +1,5 @@
 export {
+  CURRENCY,
   calcProgress,
   formatBYN,
   formatDate,

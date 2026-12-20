@@ -1,3 +1,18 @@
+export const API_BASE_URL = (
+  (import.meta.env.VITE_API_URL as string | undefined) || '/api'
+).replace(/\/+$/, '')
+
+export function apiUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`
+  return `${API_BASE_URL}${normalized}`
+}
+
+function resolveRequestUrl(path: string): string {
+  if (path === '/api') return API_BASE_URL
+  if (path.startsWith('/api/')) return apiUrl(path.slice('/api'.length))
+  return path
+}
+
 export class ApiError extends Error {
   code: string
   status: number
@@ -11,7 +26,7 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, init)
+  const response = await fetch(resolveRequestUrl(path), init)
   const contentType = response.headers.get('content-type') || ''
 
   if (!response.ok) {
