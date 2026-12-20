@@ -193,7 +193,9 @@ export function ReportsPage() {
                 options={EXPENSE_CATEGORY_FILTERS}
                 menuAlign="right"
                 compactOnMobile
-                className="w-[42px] sm:w-auto sm:min-w-[172px]"
+                className={`w-[42px] sm:w-auto sm:min-w-[172px] ${
+                  selectedCategory ? 'hidden sm:block' : ''
+                }`}
                 buttonClassName="min-h-[42px] justify-center px-0 font-medium sm:justify-between sm:px-3.5"
               />
               {selectedCategory && (
@@ -202,7 +204,7 @@ export function ReportsPage() {
                   onClick={() => setSelectedCategory('')}
                   aria-label="Сбросить фильтр"
                   title="Сбросить фильтр"
-                  className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl text-[#5C6066] transition-colors hover:bg-[#ECEAE4] hover:text-[#141517]"
+                  className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-[#141517] bg-white text-[#141517] transition-colors hover:bg-[#F3F2EE] sm:border-transparent sm:bg-transparent sm:text-[#5C6066] sm:hover:bg-[#ECEAE4] sm:hover:text-[#141517]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>

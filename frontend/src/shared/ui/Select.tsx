@@ -137,15 +137,10 @@ export function Select<T extends string = string>({
       >
         {compactOnMobile ? (
           <>
-            <span className="relative flex items-center justify-center sm:hidden">
-              <SlidersHorizontal className="h-4 w-4 text-[#141517]" aria-hidden="true" />
-              {selectedOption && (
-                <span
-                  className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-[#141517]"
-                  aria-hidden="true"
-                />
-              )}
-            </span>
+            <SlidersHorizontal
+              className="h-4 w-4 text-[#141517] sm:hidden"
+              aria-hidden="true"
+            />
             <span
               className={`hidden truncate sm:inline ${
                 selectedOption ? 'text-[#141517]' : 'text-[#5C6066]'
