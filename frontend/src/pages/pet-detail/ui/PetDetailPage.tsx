@@ -306,6 +306,7 @@ export function PetDetailPage() {
 
       <DonateModal
         pet={donateOpen ? pet : null}
+        closeLabel="Вернуться к питомцу"
         onClose={() => setDonateOpen(false)}
         onSuccess={({ donation, pet: updatedPet }) => {
           setPet(updatedPet)

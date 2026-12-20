@@ -11,7 +11,6 @@ import {
   deleteAdminAdoptionRequest,
   getAdminAdoptionRequests,
   updateAdminAdoptionRequest,
-  type AdminPetItem,
   type AdoptionRequestWithPet,
   type AdoptionStatus,
 } from '@/entities/admin'
@@ -20,7 +19,6 @@ import { AdminConfirmModal } from './AdminConfirmModal'
 
 interface AdminAdoptionsTabProps {
   token: string
-  pets: AdminPetItem[]
   statusFilter: AdoptionStatus | ''
   petIdFilter: string
   onStatusFilterChange: (status: AdoptionStatus | '') => void

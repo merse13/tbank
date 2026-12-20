@@ -135,8 +135,8 @@ export const ADOPTION_STATUS_STYLES: Record<
   { badge: string; dot: string }
 > = {
   new: {
-    badge: 'bg-[#F59E0B] text-white',
-    dot: 'bg-[#F59E0B]',
+    badge: 'bg-[#B45309] text-white',
+    dot: 'bg-[#B45309]',
   },
   in_review: {
     badge: 'bg-[#2563EB] text-white',

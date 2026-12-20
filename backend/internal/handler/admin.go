@@ -375,7 +375,7 @@ func (h *adminHandler) listDonations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	items, total, err := h.donations.ListAdmin(r.Context(), limit, offset, petID)
+	items, total, err := h.donations.ListAdmin(r.Context(), limit, offset, petID, query.Get("q"))
 	if err != nil {
 		writeServiceError(w, err)
 		return

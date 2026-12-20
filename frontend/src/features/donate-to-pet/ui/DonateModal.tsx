@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { CheckCircle2, Heart, Info, Loader2, PartyPopper, X } from 'lucide-react'
 import { ApiError } from '@/shared/api'
-import { formatBYN } from '@/shared/lib'
+import { CURRENCY, formatBYN } from '@/shared/lib'
 import type { Pet } from '@/entities/pet'
 import { createDonation, type CreateDonationResult } from '../api/donateApi'
 
 interface DonateModalProps {
   pet: Pet | null
+  closeLabel?: string
   onClose: () => void
   onSuccess: (result: CreateDonationResult) => void
 }
@@ -18,7 +19,12 @@ const PRESETS = [
   { amount: 50, purpose: 'Лечение', caption: 'Помощь в ветклинике' },
 ]
 
-export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
+export function DonateModal({
+  pet,
+  closeLabel = 'Закрыть',
+  onClose,
+  onSuccess,
+}: DonateModalProps) {
   const [amount, setAmount] = useState<string>('15')
   const [purpose, setPurpose] = useState<string>('Лекарства')
   const [donorName, setDonorName] = useState<string>('')
@@ -74,7 +80,7 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
       parsedAmount < 1 ||
       parsedAmount > 100000
     ) {
-      setError('Укажите целую сумму от 1 до 100 000 BYN.')
+      setError(`Укажите целую сумму от 1 до 100 000 ${CURRENCY}.`)
       return
     }
 
@@ -184,7 +190,7 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
               onClick={onClose}
               className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-[#FFDD2D] px-5 py-2.5 text-sm font-semibold text-[#141517] transition-colors hover:bg-[#F5CF1B]"
             >
-              Вернуться к питомцу
+              {closeLabel}
             </button>
           </div>
         ) : (
@@ -210,7 +216,7 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
                       }`}
                     >
                       <span className="block text-sm font-semibold tabular-nums">
-                        {preset.amount} BYN · {preset.purpose}
+                        {preset.amount} {CURRENCY} · {preset.purpose}
                       </span>
                       <span
                         className={`mt-0.5 block text-xs ${
@@ -231,7 +237,7 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
                   htmlFor="donate-amount"
                   className="block text-sm font-medium text-[#141517]"
                 >
-                  Сумма, BYN
+                  Сумма, {CURRENCY}
                 </label>
                 <input
                   id="donate-amount"
@@ -341,7 +347,7 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
               ) : (
                 <>
                   <Heart className="h-4 w-4" aria-hidden="true" />
-                  Поддержать на {amount ? `${amount} BYN` : 'выбранную сумму'}
+                  Поддержать на {amount ? `${amount} ${CURRENCY}` : 'выбранную сумму'}
                 </>
               )}
             </button>

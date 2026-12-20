@@ -8,13 +8,11 @@ import type { DonationWithPet } from '@/entities/donation'
 import {
   deleteAdminDonation,
   getAdminDonations,
-  type AdminPetItem,
 } from '@/entities/admin'
 import { AdminConfirmModal } from './AdminConfirmModal'
 
 interface AdminDonationsTabProps {
   token: string
-  pets: AdminPetItem[]
   onDataChanged: () => void
   onUnauthorized: () => void
 }
@@ -29,6 +27,7 @@ export function AdminDonationsTab({
   const { showToast } = useToast()
 
   const [searchInput, setSearchInput] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [offset, setOffset] = useState(0)
 
   const [items, setItems] = useState<DonationWithPet[]>([])
@@ -40,11 +39,22 @@ export function AdminDonationsTab({
   const [deletingLoading, setDeletingLoading] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
+  useEffect(() => {
+    const trimmed = searchInput.trim()
+    if (trimmed === searchQuery) return
+    const timer = window.setTimeout(() => {
+      setSearchQuery(trimmed)
+      setOffset(0)
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [searchInput, searchQuery])
+
   const loadDonations = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
       const data = await getAdminDonations(token, {
+        q: searchQuery,
         limit: PAGE_SIZE,
         offset,
       })
@@ -63,7 +73,7 @@ export function AdminDonationsTab({
     } finally {
       setLoading(false)
     }
-  }, [token, offset, onUnauthorized])
+  }, [token, searchQuery, offset, onUnauthorized])
 
   useEffect(() => {
     void loadDonations()
@@ -100,17 +110,6 @@ export function AdminDonationsTab({
     }
   }
 
-  const normalizedSearch = searchInput.trim().toLowerCase()
-  const visibleItems = normalizedSearch
-    ? items.filter(
-        (item) =>
-          item.pet_name.toLowerCase().includes(normalizedSearch) ||
-          item.donor_name.toLowerCase().includes(normalizedSearch) ||
-          item.purpose.toLowerCase().includes(normalizedSearch) ||
-          item.message.toLowerCase().includes(normalizedSearch),
-      )
-    : items
-
   const fromIdx = total === 0 ? 0 : offset + 1
   const toIdx = Math.min(total, offset + items.length)
   const hasPrev = offset > 0
@@ -135,7 +134,11 @@ export function AdminDonationsTab({
           {searchInput && (
             <button
               type="button"
-              onClick={() => setSearchInput('')}
+              onClick={() => {
+                setSearchInput('')
+                setSearchQuery('')
+                setOffset(0)
+              }}
               aria-label="Очистить поиск"
               className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[#5C6066] hover:bg-[#F3F2EE]"
             >
@@ -145,11 +148,11 @@ export function AdminDonationsTab({
         </div>
 
         <p className="shrink-0 whitespace-nowrap text-xs text-[#5C6066] tabular-nums">
-          {normalizedSearch
-            ? `Найдено: ${visibleItems.length}`
-            : total > 0
-              ? `Показаны ${fromIdx}–${toIdx} из ${total}`
-              : 'Записей: 0'}
+          {total > 0
+            ? searchQuery
+              ? `Найдено: ${total} (показаны ${fromIdx}–${toIdx})`
+              : `Показаны ${fromIdx}–${toIdx} из ${total}`
+            : 'Записей: 0'}
         </p>
       </div>
 
@@ -161,7 +164,7 @@ export function AdminDonationsTab({
             <div key={idx} className="h-14 rounded-xl bg-[#F3F2EE]" />
           ))}
         </div>
-      ) : visibleItems.length === 0 ? (
+      ) : items.length === 0 ? (
         <EmptyState
           title="Пожертвований не найдено"
           description="Попробуйте изменить запрос или очистить поиск."
@@ -169,7 +172,7 @@ export function AdminDonationsTab({
       ) : (
         <div className="space-y-3">
           <ul className="divide-y divide-[#ECEAE4] overflow-hidden rounded-2xl border border-[#E6E3DC] bg-white">
-            {visibleItems.map((item) => (
+            {items.map((item) => (
               <li
                 key={item.id}
                 className="flex flex-col justify-between gap-3 px-4 py-4 transition-colors hover:bg-[#FAF9F6] sm:flex-row sm:items-center sm:px-5"

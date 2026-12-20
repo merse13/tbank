@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { ApiError } from '@/shared/api'
 import { requestAdoption } from '@/entities/pet'
 
 interface Props {
@@ -33,8 +34,12 @@ export function AdoptionForm({ petId, count, onSent }: Props) {
       })
       onSent(result.adoption_requests_count)
       setState('sent')
-    } catch {
-      setError('Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.')
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.',
+      )
       setState('idle')
     }
   }

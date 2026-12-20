@@ -483,7 +483,6 @@ export function AdminPage() {
         {activeTab === 'adoptions' && (
           <AdminAdoptionsTab
             token={token}
-            pets={pets}
             statusFilter={adoptionStatusFilter}
             petIdFilter={adoptionPetIdFilter}
             onStatusFilterChange={setAdoptionStatusFilter}
@@ -511,7 +510,6 @@ export function AdminPage() {
         {activeTab === 'expenses' && (
           <AdminExpensesTab
             token={token}
-            pets={pets}
             refreshKey={expensesRefreshKey}
             onCreateExpense={openCreateExpense}
             onEditExpense={openEditExpense}
@@ -523,7 +521,6 @@ export function AdminPage() {
         {activeTab === 'donations' && (
           <AdminDonationsTab
             token={token}
-            pets={pets}
             onDataChanged={handleDataChanged}
             onUnauthorized={handleUnauthorized}
           />

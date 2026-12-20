@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/merse13/tbank/backend/internal/model"
 )
@@ -247,21 +248,40 @@ type DeleteDonationResult struct {
 }
 
 // ListAdminWithPet returns paginated donations joined with pet names and the total matching count.
+// Case-insensitive search for query is applied in Go so Cyrillic case-folding works reliably.
 func (r *DonationRepository) ListAdminWithPet(
 	ctx context.Context,
 	limit, offset int,
 	petID *int64,
+	search string,
 ) ([]model.DonationWithPet, int64, error) {
 	where := ""
-	countArgs := []any{}
+	filterArgs := []any{}
 	if petID != nil {
 		where = " WHERE d.pet_id = ?"
-		countArgs = append(countArgs, *petID)
+		filterArgs = append(filterArgs, *petID)
 	}
 
-	var total int64
-	if err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM donations d"+where, countArgs...).Scan(&total); err != nil {
-		return nil, 0, fmt.Errorf("count donations: %w", err)
+	needle := strings.ToLower(strings.TrimSpace(search))
+	if needle == "" {
+		var total int64
+		if err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM donations d"+where, filterArgs...).Scan(&total); err != nil {
+			return nil, 0, fmt.Errorf("count donations: %w", err)
+		}
+
+		query := `
+			SELECT
+				d.id, d.pet_id, d.donor_name, d.is_anonymous,
+				d.amount, d.purpose, d.message, d.created_at, p.name
+			FROM donations d
+			JOIN pets p ON p.id = d.pet_id` + where + " ORDER BY d.created_at DESC, d.id DESC LIMIT ? OFFSET ?"
+
+		args := append(append([]any{}, filterArgs...), limit, offset)
+		items, err := r.queryAdminDonations(ctx, query, args...)
+		if err != nil {
+			return nil, 0, err
+		}
+		return items, total, nil
 	}
 
 	query := `
@@ -269,12 +289,36 @@ func (r *DonationRepository) ListAdminWithPet(
 			d.id, d.pet_id, d.donor_name, d.is_anonymous,
 			d.amount, d.purpose, d.message, d.created_at, p.name
 		FROM donations d
-		JOIN pets p ON p.id = d.pet_id` + where + " ORDER BY d.created_at DESC, d.id DESC LIMIT ? OFFSET ?"
+		JOIN pets p ON p.id = d.pet_id` + where + " ORDER BY d.created_at DESC, d.id DESC"
 
-	args := append(append([]any{}, countArgs...), limit, offset)
+	allItems, err := r.queryAdminDonations(ctx, query, filterArgs...)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	matched := make([]model.DonationWithPet, 0, len(allItems))
+	for _, item := range allItems {
+		if matchesDonationQuery(item, needle) {
+			matched = append(matched, item)
+		}
+	}
+
+	total := int64(len(matched))
+	if offset >= len(matched) {
+		return []model.DonationWithPet{}, total, nil
+	}
+	end := min(offset+limit, len(matched))
+	return matched[offset:end], total, nil
+}
+
+func (r *DonationRepository) queryAdminDonations(
+	ctx context.Context,
+	query string,
+	args ...any,
+) ([]model.DonationWithPet, error) {
 	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
-		return nil, 0, fmt.Errorf("query admin donations: %w", err)
+		return nil, fmt.Errorf("query admin donations: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -293,15 +337,22 @@ func (r *DonationRepository) ListAdminWithPet(
 			&item.CreatedAt,
 			&item.PetName,
 		); err != nil {
-			return nil, 0, fmt.Errorf("scan admin donation row: %w", err)
+			return nil, fmt.Errorf("scan admin donation row: %w", err)
 		}
 		item.IsAnonymous = anonInt == 1
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("iterate admin donations: %w", err)
+		return nil, fmt.Errorf("iterate admin donations: %w", err)
 	}
-	return items, total, nil
+	return items, nil
+}
+
+func matchesDonationQuery(item model.DonationWithPet, needle string) bool {
+	return strings.Contains(strings.ToLower(item.PetName), needle) ||
+		strings.Contains(strings.ToLower(item.DonorName), needle) ||
+		strings.Contains(strings.ToLower(item.Purpose), needle) ||
+		strings.Contains(strings.ToLower(item.Message), needle)
 }
 
 // DeleteAtomic removes a donation, decrements pets.collected_amount, reopens the fundraiser

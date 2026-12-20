@@ -17,13 +17,11 @@ import {
 import {
   deleteAdminExpense,
   getAdminExpenses,
-  type AdminPetItem,
 } from '@/entities/admin'
 import { AdminConfirmModal } from './AdminConfirmModal'
 
 interface AdminExpensesTabProps {
   token: string
-  pets: AdminPetItem[]
   refreshKey: number
   onCreateExpense: () => void
   onEditExpense: (expense: ExpenseWithPet) => void

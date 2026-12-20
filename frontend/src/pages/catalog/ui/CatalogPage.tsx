@@ -226,6 +226,7 @@ export function CatalogPage() {
 
       <DonateModal
         pet={donateTarget}
+        closeLabel="Вернуться в каталог"
         onClose={() => setDonateTarget(null)}
         onSuccess={handleDonateSuccess}
       />

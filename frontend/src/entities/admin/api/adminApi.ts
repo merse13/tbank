@@ -240,10 +240,16 @@ export function deleteAdminExpense(
 
 export function getAdminDonations(
   token: string,
-  options?: { pet_id?: number | null; limit?: number; offset?: number },
+  options?: {
+    pet_id?: number | null
+    q?: string
+    limit?: number
+    offset?: number
+  },
 ): Promise<AdminDonationsResponse> {
   const params = new URLSearchParams()
   if (options?.pet_id) params.set('pet_id', String(options.pet_id))
+  if (options?.q?.trim()) params.set('q', options.q.trim())
   if (options?.limit) params.set('limit', String(options.limit))
   if (typeof options?.offset === 'number' && options.offset >= 0) {
     params.set('offset', String(options.offset))

@@ -159,7 +159,7 @@ export function ReportsPage() {
             >
               <span className="sm:hidden">Донаты</span>
               <span className="hidden sm:inline">Пожертвования</span> (
-              {donations.length})
+              {summary?.donations_count ?? donations.length})
             </button>
           </div>
 

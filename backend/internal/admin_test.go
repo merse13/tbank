@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"testing"
 	"time"
@@ -471,6 +472,46 @@ func TestAdminDonationsListAndDeleteReopensClosedPet(t *testing.T) {
 	}](t, rec)
 	if donList.Total != 1 || len(donList.Items) != 1 || donList.Items[0].ID != donResp.Donation.ID {
 		t.Fatalf("unexpected admin donations list: %+v", donList)
+	}
+
+	// Admin searches donations across all pages using case-insensitive Cyrillic q.
+	rec = doAuthJSON(t, app.handler, http.MethodGet, "/api/admin/donations?q="+url.QueryEscape("лучик")+"&limit=1&offset=0", token, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 admin donations search by pet, got %d: %s", rec.Code, rec.Body.String())
+	}
+	searchPetList := decodeBody[struct {
+		Items  []model.DonationWithPet `json:"items"`
+		Total  int64                   `json:"total"`
+		Offset int                     `json:"offset"`
+	}](t, rec)
+	if searchPetList.Total != 1 || len(searchPetList.Items) != 1 || searchPetList.Items[0].ID != donResp.Donation.ID {
+		t.Fatalf("unexpected admin donations search by pet: %+v", searchPetList)
+	}
+
+	rec = doAuthJSON(t, app.handler, http.MethodGet, "/api/admin/donations?q="+url.QueryEscape("анна")+"&limit=1&offset=1", token, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 admin donations search page 2, got %d: %s", rec.Code, rec.Body.String())
+	}
+	searchSecondPage := decodeBody[struct {
+		Items  []model.DonationWithPet `json:"items"`
+		Total  int64                   `json:"total"`
+		Offset int                     `json:"offset"`
+	}](t, rec)
+	if searchSecondPage.Total != 2 || len(searchSecondPage.Items) != 1 || searchSecondPage.Items[0].DonorName != "Анна" {
+		t.Fatalf("expected total=2 and second Anna donation on page 2, got %+v", searchSecondPage)
+	}
+
+	rec = doAuthJSON(t, app.handler, http.MethodGet, "/api/admin/donations?q="+url.QueryEscape("анна")+"&limit=1&offset=2", token, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 admin donations search past end, got %d: %s", rec.Code, rec.Body.String())
+	}
+	searchEmptyPage := decodeBody[struct {
+		Items  []model.DonationWithPet `json:"items"`
+		Total  int64                   `json:"total"`
+		Offset int                     `json:"offset"`
+	}](t, rec)
+	if searchEmptyPage.Total != 2 || len(searchEmptyPage.Items) != 0 {
+		t.Fatalf("expected total=2 and empty slice for offset beyond matches, got %+v", searchEmptyPage)
 	}
 
 	// Admin deletes the donation -> collected_amount=0 and pet reopens.

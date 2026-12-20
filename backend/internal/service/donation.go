@@ -93,6 +93,7 @@ func (s *DonationService) ListAdmin(
 	ctx context.Context,
 	limit, offset int,
 	petID *int64,
+	search string,
 ) ([]model.DonationWithPet, int64, error) {
 	if limit == 0 {
 		limit = defaultAdminDonationsLimit
@@ -106,7 +107,7 @@ func (s *DonationService) ListAdmin(
 	if petID != nil && *petID <= 0 {
 		return nil, 0, validationError("pet_id must be a positive integer")
 	}
-	return s.donations.ListAdminWithPet(ctx, limit, offset, petID)
+	return s.donations.ListAdminWithPet(ctx, limit, offset, petID, search)
 }
 
 // Delete removes a donation atomically and adjusts the pet's collected_amount/status and global summary.
