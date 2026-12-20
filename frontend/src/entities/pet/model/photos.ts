@@ -1,10 +1,9 @@
 import type { Species } from './types'
 
 export const FALLBACK_PHOTOS: Record<Species, string> = {
-  cat: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=900&q=80',
-  dog: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=900&q=80',
-  other:
-    'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?auto=format&fit=crop&w=900&q=80',
+  cat: '/placeholders/cat.png',
+  dog: '/placeholders/dog.png',
+  other: '/placeholders/other.png',
 }
 
 export const PRESET_PHOTOS: { label: string; species: Species; url: string }[] =
