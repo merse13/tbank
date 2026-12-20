@@ -19,6 +19,7 @@ type OpenOptions struct {
 	DBPath        string
 	UploadDir     string
 	SeedAssetsDir string
+	SkipSeed      bool
 }
 
 // Open ensures required directories exist, opens SQLite with safe pragmas,
@@ -65,9 +66,11 @@ func Open(ctx context.Context, opts OpenOptions) (*sql.DB, error) {
 		return nil, fmt.Errorf("run additive migrations: %w", err)
 	}
 
-	if err := seedIfEmpty(ctx, sqlDB, opts.SeedAssetsDir, opts.UploadDir); err != nil {
-		_ = sqlDB.Close()
-		return nil, fmt.Errorf("seed database: %w", err)
+	if !opts.SkipSeed {
+		if err := seedIfEmpty(ctx, sqlDB, opts.SeedAssetsDir, opts.UploadDir); err != nil {
+			_ = sqlDB.Close()
+			return nil, fmt.Errorf("seed database: %w", err)
+		}
 	}
 
 	return sqlDB, nil

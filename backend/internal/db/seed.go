@@ -44,31 +44,81 @@ type seedExpense struct {
 	createdAt  string
 }
 
+type seedAdoptionRequest struct {
+	petIndex      int
+	applicantName string
+	contact       string
+	message       string
+	status        string
+	adminNote     string
+	createdAt     string
+	updatedAt     string
+}
+
+// SeedOptions configures explicit database seeding or reset.
+type SeedOptions struct {
+	SeedAssetsDir           string
+	UploadDir               string
+	Reset                   bool
+	IncludeAdoptionRequests bool
+}
+
+// SeedResult reports the outcome of a Seed call.
+type SeedResult struct {
+	Seeded           bool
+	Pets             int
+	Donations        int
+	Expenses         int
+	AdoptionRequests int
+}
+
 func seedIfEmpty(
 	ctx context.Context,
 	sqlDB *sql.DB,
 	seedAssetsDir string,
 	uploadDir string,
 ) error {
-	var count int
-	if err := sqlDB.QueryRowContext(ctx, "SELECT COUNT(*) FROM pets").Scan(&count); err != nil {
-		return fmt.Errorf("count pets: %w", err)
-	}
-	if count > 0 {
-		return nil
+	_, err := Seed(ctx, sqlDB, SeedOptions{
+		SeedAssetsDir: seedAssetsDir,
+		UploadDir:     uploadDir,
+	})
+	return err
+}
+
+// Seed populates the database with demo data.
+// When Reset is false, it is a no-op if the pets table already contains rows.
+func Seed(ctx context.Context, sqlDB *sql.DB, opts SeedOptions) (SeedResult, error) {
+	if !opts.Reset {
+		var count int
+		if err := sqlDB.QueryRowContext(ctx, "SELECT COUNT(*) FROM pets").Scan(&count); err != nil {
+			return SeedResult{}, fmt.Errorf("count pets: %w", err)
+		}
+		if count > 0 {
+			return countSeedResult(ctx, sqlDB, false)
+		}
 	}
 
 	pets := defaultSeedPets()
 	donations := defaultSeedDonations()
 	expenses := defaultSeedExpenses()
+	var adoptions []seedAdoptionRequest
+	if opts.IncludeAdoptionRequests {
+		adoptions = defaultSeedAdoptionRequests()
+	}
 
-	copySeedAssets(seedAssetsDir, uploadDir, pets)
+	copySeedAssets(opts.SeedAssetsDir, opts.UploadDir, pets)
 
 	tx, err := sqlDB.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("begin seed tx: %w", err)
+		return SeedResult{}, fmt.Errorf("begin seed tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+
+	if opts.Reset {
+		if err := clearTablesTx(ctx, tx); err != nil {
+			return SeedResult{}, err
+		}
+	}
 
 	petIDs := make([]int64, 0, len(pets))
 	for _, p := range pets {
@@ -91,11 +141,11 @@ func seedIfEmpty(
 			p.createdAt,
 		)
 		if err != nil {
-			return fmt.Errorf("insert seed pet %q: %w", p.name, err)
+			return SeedResult{}, fmt.Errorf("insert seed pet %q: %w", p.name, err)
 		}
 		id, err := res.LastInsertId()
 		if err != nil {
-			return fmt.Errorf("last insert id for pet %q: %w", p.name, err)
+			return SeedResult{}, fmt.Errorf("last insert id for pet %q: %w", p.name, err)
 		}
 		petIDs = append(petIDs, id)
 	}
@@ -115,7 +165,7 @@ func seedIfEmpty(
 			d.createdAt,
 		)
 		if err != nil {
-			return fmt.Errorf("insert seed donation: %w", err)
+			return SeedResult{}, fmt.Errorf("insert seed donation: %w", err)
 		}
 	}
 
@@ -138,15 +188,94 @@ func seedIfEmpty(
 			e.createdAt,
 		)
 		if err != nil {
-			return fmt.Errorf("insert seed expense %q: %w", e.title, err)
+			return SeedResult{}, fmt.Errorf("insert seed expense %q: %w", e.title, err)
+		}
+	}
+
+	for _, a := range adoptions {
+		_, err := tx.ExecContext(
+			ctx,
+			`INSERT INTO adoption_requests (
+				pet_id, applicant_name, contact, message, status, admin_note, created_at, updated_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			petIDs[a.petIndex],
+			a.applicantName,
+			a.contact,
+			a.message,
+			a.status,
+			a.adminNote,
+			a.createdAt,
+			a.updatedAt,
+		)
+		if err != nil {
+			return SeedResult{}, fmt.Errorf("insert seed adoption request %q: %w", a.applicantName, err)
 		}
 	}
 
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit seed tx: %w", err)
+		return SeedResult{}, fmt.Errorf("commit seed tx: %w", err)
+	}
+
+	return SeedResult{
+		Seeded:           true,
+		Pets:             len(pets),
+		Donations:        len(donations),
+		Expenses:         len(expenses),
+		AdoptionRequests: len(adoptions),
+	}, nil
+}
+
+func clearTablesTx(ctx context.Context, tx *sql.Tx) error {
+	// Delete child tables before pets to satisfy ON DELETE RESTRICT foreign keys.
+	tables := []string{
+		"adoption_requests",
+		"donations",
+		"expenses",
+		"admin_sessions",
+		"pets",
+	}
+	for _, table := range tables {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table); err != nil {
+			return fmt.Errorf("clear table %s: %w", table, err)
+		}
+	}
+
+	var hasSequence int
+	if err := tx.QueryRowContext(
+		ctx,
+		"SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'sqlite_sequence'",
+	).Scan(&hasSequence); err != nil {
+		return fmt.Errorf("check sqlite_sequence: %w", err)
+	}
+	if hasSequence > 0 {
+		if _, err := tx.ExecContext(
+			ctx,
+			"DELETE FROM sqlite_sequence WHERE name IN ('pets', 'donations', 'expenses', 'adoption_requests')",
+		); err != nil {
+			return fmt.Errorf("reset sqlite_sequence: %w", err)
+		}
 	}
 
 	return nil
+}
+
+func countSeedResult(ctx context.Context, sqlDB *sql.DB, seeded bool) (SeedResult, error) {
+	res := SeedResult{Seeded: seeded}
+	queries := []struct {
+		query string
+		dest  *int
+	}{
+		{"SELECT COUNT(*) FROM pets", &res.Pets},
+		{"SELECT COUNT(*) FROM donations", &res.Donations},
+		{"SELECT COUNT(*) FROM expenses", &res.Expenses},
+		{"SELECT COUNT(*) FROM adoption_requests", &res.AdoptionRequests},
+	}
+	for _, q := range queries {
+		if err := sqlDB.QueryRowContext(ctx, q.query).Scan(q.dest); err != nil {
+			return SeedResult{}, fmt.Errorf("count rows (%s): %w", q.query, err)
+		}
+	}
+	return res, nil
 }
 
 func copySeedAssets(seedAssetsDir, uploadDir string, pets []seedPet) {
@@ -379,6 +508,51 @@ func defaultSeedExpenses() []seedExpense {
 			receiptURL: "",
 			spentAt:    "2026-12-15",
 			createdAt:  "2026-12-15T13:20:00Z",
+		},
+	}
+}
+
+func defaultSeedAdoptionRequests() []seedAdoptionRequest {
+	return []seedAdoptionRequest{
+		{
+			petIndex:      0,
+			applicantName: "Мария Ковалёва",
+			contact:       "@maria_minsk",
+			message:       "Есть опыт ухода за котами, готова приехать на знакомство в выходные.",
+			status:        "new",
+			adminNote:     "",
+			createdAt:     "2026-12-19T14:10:00Z",
+			updatedAt:     "2026-12-19T14:10:00Z",
+		},
+		{
+			petIndex:      2,
+			applicantName: "Павел Соколов",
+			contact:       "+375291112233",
+			message:       "Живём в частном доме, ищем активную собаку в семью.",
+			status:        "in_review",
+			adminNote:     "Договорились о созвоне с волонтёром.",
+			createdAt:     "2026-12-18T11:30:00Z",
+			updatedAt:     "2026-12-19T09:45:00Z",
+		},
+		{
+			petIndex:      3,
+			applicantName: "Ольга Мороз",
+			contact:       "olga.moroz@example.com",
+			message:       "Давно мечтала о спокойной кошке для квартиры.",
+			status:        "new",
+			adminNote:     "",
+			createdAt:     "2026-12-17T16:20:00Z",
+			updatedAt:     "2026-12-17T16:20:00Z",
+		},
+		{
+			petIndex:      6,
+			applicantName: "Дмитрий Орлов",
+			contact:       "@dmitry_orlov",
+			message:       "Готовы забрать Снежка сразу после завершения карантина.",
+			status:        "approved",
+			adminNote:     "Знакомство прошло отлично, передача запланирована.",
+			createdAt:     "2026-12-13T10:00:00Z",
+			updatedAt:     "2026-12-15T18:00:00Z",
 		},
 	}
 }
