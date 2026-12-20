@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Receipt } from 'lucide-react'
 import { formatBYN, formatDate } from '@/shared/lib'
-import { EmptyState, ReceiptLightbox } from '@/shared/ui'
+import { EmptyState, ReceiptLightbox, Select } from '@/shared/ui'
 import {
   CATEGORY_LABELS,
   type ExpenseCategory,
@@ -38,28 +38,22 @@ export function ExpenseLedger({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="group"
-          aria-label="Фильтр расходов по категориям"
-          className="no-scrollbar flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-xl bg-[#ECEAE4] p-1"
-        >
-          {CATEGORY_FILTERS.map((cat) => {
-            const active = selectedCategory === cat.value
-            return (
-              <button
-                key={cat.label}
-                type="button"
-                onClick={() => onCategoryChange(cat.value)}
-                className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-white text-[#141517] shadow-xs'
-                    : 'text-[#5C6066] hover:text-[#141517]'
-                }`}
-              >
-                {cat.label}
-              </button>
-            )
-          })}
+        <div className="flex items-center gap-2.5">
+          <label
+            htmlFor="expense-category-filter"
+            className="shrink-0 text-sm font-medium text-[#5C6066]"
+          >
+            Фильтр
+          </label>
+          <Select<ExpenseCategory | ''>
+            id="expense-category-filter"
+            ariaLabel="Фильтр расходов по категориям"
+            value={selectedCategory}
+            onChange={onCategoryChange}
+            options={CATEGORY_FILTERS}
+            className="min-w-[180px]"
+            buttonClassName="font-medium"
+          />
         </div>
 
         {!loading && expenses.length > 0 && (
