@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
 
 export interface SelectOption<T extends string = string> {
   value: T
@@ -15,6 +15,8 @@ interface SelectProps<T extends string = string> {
   placeholder?: string
   className?: string
   buttonClassName?: string
+  menuAlign?: 'left' | 'right'
+  compactOnMobile?: boolean
 }
 
 export function Select<T extends string = string>({
@@ -26,6 +28,8 @@ export function Select<T extends string = string>({
   placeholder = 'Выберите...',
   className = '',
   buttonClassName = '',
+  menuAlign = 'left',
+  compactOnMobile = false,
 }: SelectProps<T>) {
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState<number>(() =>
@@ -131,15 +135,44 @@ export function Select<T extends string = string>({
           open ? 'border-[#141517]' : 'border-[#D4D0C7] hover:border-[#B5B0A5]'
         } ${buttonClassName}`}
       >
-        <span className={selectedOption ? 'truncate' : 'truncate text-[#787C82]'}>
-          {selectedOption?.label ?? placeholder}
-        </span>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#5C6066] transition-transform duration-150 ${
-            open ? 'rotate-180' : ''
-          }`}
-          aria-hidden="true"
-        />
+        {compactOnMobile ? (
+          <>
+            <span className="relative flex items-center justify-center sm:hidden">
+              <SlidersHorizontal className="h-4 w-4 text-[#141517]" aria-hidden="true" />
+              {selectedOption && (
+                <span
+                  className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-[#141517]"
+                  aria-hidden="true"
+                />
+              )}
+            </span>
+            <span
+              className={`hidden truncate sm:inline ${
+                selectedOption ? 'text-[#141517]' : 'text-[#5C6066]'
+              }`}
+            >
+              {selectedOption?.label ?? placeholder}
+            </span>
+            <ChevronDown
+              className={`hidden h-4 w-4 shrink-0 text-[#5C6066] transition-transform duration-150 sm:block ${
+                open ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </>
+        ) : (
+          <>
+            <span className={selectedOption ? 'truncate' : 'truncate text-[#787C82]'}>
+              {selectedOption?.label ?? placeholder}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-[#5C6066] transition-transform duration-150 ${
+                open ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </>
+        )}
       </button>
 
       {open && (
@@ -147,7 +180,11 @@ export function Select<T extends string = string>({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute right-0 left-0 z-40 mt-1.5 max-h-60 overflow-auto rounded-xl border border-[#E6E3DC] bg-white p-1.5 shadow-[0_12px_32px_rgba(20,21,23,0.12)]"
+          className={`absolute z-40 mt-1.5 max-h-60 overflow-auto rounded-xl border border-[#E6E3DC] bg-white p-1.5 shadow-[0_12px_32px_rgba(20,21,23,0.12)] ${
+            menuAlign === 'right'
+              ? 'right-0 left-auto w-max min-w-[180px] max-w-[calc(100vw-2rem)]'
+              : 'right-0 left-0'
+          }`}
         >
           {options.map((opt, idx) => {
             const isSelected = opt.value === value

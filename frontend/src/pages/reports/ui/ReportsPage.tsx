@@ -183,7 +183,7 @@ export function ReportsPage() {
           </div>
 
           {activeSection === 'expenses' && (
-            <div className="flex min-w-0 items-center justify-end gap-1.5">
+            <div className="flex shrink-0 items-center justify-end gap-1.5">
               <Select<ExpenseCategory | ''>
                 id="expense-category-filter"
                 ariaLabel="Фильтр расходов по категориям"
@@ -191,8 +191,10 @@ export function ReportsPage() {
                 value={selectedCategory}
                 onChange={setSelectedCategory}
                 options={EXPENSE_CATEGORY_FILTERS}
-                className="min-w-0 flex-1 sm:flex-none sm:min-w-[172px]"
-                buttonClassName="min-h-[42px] px-2.5 text-[13px] font-medium sm:px-3.5 sm:text-sm"
+                menuAlign="right"
+                compactOnMobile
+                className="w-[42px] sm:w-auto sm:min-w-[172px]"
+                buttonClassName="min-h-[42px] justify-center px-0 font-medium sm:justify-between sm:px-3.5"
               />
               {selectedCategory && (
                 <button
@@ -200,7 +202,7 @@ export function ReportsPage() {
                   onClick={() => setSelectedCategory('')}
                   aria-label="Сбросить фильтр"
                   title="Сбросить фильтр"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#5C6066] transition-colors hover:bg-[#ECEAE4] hover:text-[#141517] sm:h-[42px] sm:w-[42px]"
+                  className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl text-[#5C6066] transition-colors hover:bg-[#ECEAE4] hover:text-[#141517]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
