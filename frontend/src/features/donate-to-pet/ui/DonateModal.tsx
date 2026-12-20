@@ -32,8 +32,10 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
     petName: string
   } | null>(null)
 
+  const petId = pet?.id ?? null
+
   useEffect(() => {
-    if (!pet) return
+    if (petId === null) return
     setAmount('15')
     setPurpose('Лекарства')
     setDonorName('')
@@ -41,7 +43,7 @@ export function DonateModal({ pet, onClose, onSuccess }: DonateModalProps) {
     setMessage('')
     setError(null)
     setCompleted(null)
-  }, [pet])
+  }, [petId])
 
   useEffect(() => {
     if (!pet) return
