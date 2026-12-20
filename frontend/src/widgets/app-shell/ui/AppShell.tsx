@@ -23,7 +23,7 @@ export function AppShell() {
               to="/"
               className="group flex shrink-0 items-center gap-2.5 text-lg font-semibold tracking-[-0.02em] text-[#141517]"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFDD2D] p-1.5 transition-transform duration-200 group-hover:scale-105">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFDD2D] p-1 transition-transform duration-200 group-hover:scale-105">
                 <img
                   src="/logo-mark.svg"
                   alt=""
