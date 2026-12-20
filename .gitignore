@@ -1,0 +1,28 @@
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Persistent local runtime data
+data/
+uploads/
+*.db
+*.db-wal
+*.db-shm
+
+# Backend (Go)
+backend/bin/
+backend/tmp/
+*.exe
+*.out
+
+# Frontend (Node / Vite)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
