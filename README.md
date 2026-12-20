@@ -1,129 +1,128 @@
-# Dai Lapu
+# Дай лапу
 
-Web platform for animal shelter crowdfunding, adoption interest requests, and transparent charity reporting. Built for the T-Bank Student Hackathon.
+Веб-платформа для адресного сбора средств приютам для животных, приёма заявок на усыновление и прозрачной благотворительной отчётности. Проект создан для студенческого хакатона Т-Банка.
 
-[Русская версия](README_RU.md)
+## Технологический стек
 
-## Tech Stack
+- Фронтенд: React 19, TypeScript, Vite, Tailwind CSS, React Router
+- Бэкенд: Go 1.26+ (`net/http` REST API, `log/slog`)
+- База данных: SQLite (`modernc.org/sqlite`, локальный файл с режимом WAL, внешними ключами, автоматическими миграциями и идемпотентным начальным наполнением)
 
-- Frontend: React 19, TypeScript, Vite, Tailwind CSS, React Router
-- Backend: Go 1.26+ (`net/http` REST API, `log/slog`)
-- Database: SQLite (`modernc.org/sqlite`, persistent local file with WAL mode, foreign keys, automatic migrations, and idempotent initial seed)
+## Возможности
 
-## Features
+- Каталог питомцев с поиском, фильтрами по виду, статусу и срочности и актуальным прогрессом сбора
+- Карточка питомца с формой «Забрать в семью» (заявка на знакомство сохраняется в SQLite; контакты заявителей скрыты на публичных эндпоинтах и видны только в админ-панели)
+- Форма добавления питомца с реальной загрузкой фото (JPEG/PNG/WebP до 20 МБ, полное декодирование изображения, сжатие на сервере до 1600 px по длинной стороне) и серверной валидацией
+- Процесс пожертвования: быстрые пресеты сумм и целей, пожелания донора, анонимный режим, атомарная транзакция SQLite для обновления итогов и автоматическое закрытие сбора при достижении цели
+- Страница отчётов и прозрачности (`/reports`): живые итоги (собрано, потрачено, остаток), разбивка расходов по категориям, подробный реестр расходов с просмотром чеков, лента пожертвований и экспорт в CSV (UTF-8 с BOM для Excel и защитой от formula injection)
+- Защищённая админ-панель (`/admin`, включается при заданном `ADMIN_PASSWORD`): сводка, модерация заявок на усыновление (статусы и заметки), управление питомцами, расходами и пожертвованиями, загрузка чеков и постоянные bearer-сессии в SQLite
+- Безопасность: параметризованные SQL-запросы, единый формат JSON-ошибок без утечки внутренних деталей, защитные HTTP-заголовки, `Cache-Control: no-store` на JSON-ответах API, настраиваемый CORS, ограничение попыток входа в админку (10/мин с IP) и аудит-логи входов
+- Полное сохранение данных после перезагрузки браузера и перезапуска бэкенд-сервера
 
-- Pet catalog with search, species/status/urgency filters, and live fundraising progress
-- Pet detail page with "Забрать в семью" (adoption interest) form persisted in SQLite; applicant contacts are hidden from public endpoints and visible only in the admin panel
-- Add pet form with real image upload (JPEG/PNG/WebP up to 20 MB, full decode check, server-side compression to max 1600 px) and server-side validation
-- Donation flow with quick presets, donor wishes/anonymous mode, atomic SQLite transaction updating pet/global totals, and automatic fundraiser closing upon reaching the goal
-- Transparency report (`/reports`): live collected/spent/balance totals, expense category breakdown, itemized expense ledger with receipt preview, public donation feed, and UTF-8 CSV export (with Excel BOM and formula-injection protection)
-- Protected admin panel (`/admin`, enabled when `ADMIN_PASSWORD` is set): overview dashboard, adoption request moderation (statuses and notes), pets/expenses/donations management, receipt uploads, and persistent SQLite-backed bearer sessions
-- Security hardening: parameterized SQL queries, uniform JSON errors (no stack traces/raw DB errors), security headers, `Cache-Control: no-store` on API JSON responses, CORS allowlist, login rate limiting (10 attempts/min per IP), and admin login audit logs
-- Full persistence across browser reloads and backend server restarts
+## Требования
 
-## Prerequisites
+- Docker и Docker Compose (для запуска одной командой), **или**
+- Go 1.26+ и Node.js 20+ с npm (для локального запуска без Docker)
 
-- Docker and Docker Compose (for single-command launch), **or**
-- Go 1.26+ and Node.js 20+ with npm (for local run without Docker)
+## Быстрый старт (Docker)
 
-## Quick Start (Docker)
-
-Run backend and frontend together with a single command (no `.env` file required):
+Запуск бэкенда и фронтенда одной командой (файл `.env` не обязателен):
 
 ```bash
 docker compose up --build
 ```
 
-To enable the `/admin` panel in Docker, pass `ADMIN_PASSWORD`:
+Чтобы включить админ-панель (`/admin`) в Docker, передайте `ADMIN_PASSWORD`:
 
 ```bash
 ADMIN_PASSWORD=your-strong-password docker compose up --build
 ```
 
-Application URLs:
-- Frontend UI: `http://localhost` (override via `FRONTEND_PORT=3000`)
-- Backend API healthcheck: `http://localhost:8080/api/health` (override via `BACKEND_PORT`)
+Адреса приложения:
+- Интерфейс фронтенда: `http://localhost` (можно переопределить через `FRONTEND_PORT=3000`)
+- Админ-панель: `http://localhost/admin` (если задан `ADMIN_PASSWORD`)
+- Проверка API бэкенда: `http://localhost:8080/api/health` (можно переопределить через `BACKEND_PORT`)
 
-Data persists in named Docker volumes (`daylapu_data`, `daylapu_uploads`).
-- Stop containers while keeping data: `docker compose down`
-- Reset database and uploaded files back to the initial seed: `docker compose down -v`
+Данные сохраняются в именованных Docker-томах (`daylapu_data`, `daylapu_uploads`).
+- Остановить контейнеры с сохранением данных: `docker compose down`
+- Сбросить БД и загруженные файлы к начальным данным: `docker compose down -v`
 
-## Quick Start (Local, without Docker)
+## Быстрый старт (локально, без Docker)
 
-1. Create `.env` from the example:
+1. Создайте `.env` из примера:
 ```bash
 cp .env.example .env
 ```
-To enable the admin panel (`/admin`), set a non-empty `ADMIN_PASSWORD` in `.env` (never commit `.env`).
+Чтобы включить админ-панель (`/admin`), задайте непустой `ADMIN_PASSWORD` в `.env` (не коммитьте `.env`).
 
-2. Start the backend (creates `./data/daylapu.db` and `./uploads`, runs migrations, seeds 8 pets with local photos on first launch):
+2. Запустите бэкенд (при первом старте создаст `./data/daylapu.db` и `./uploads`, выполнит миграции и добавит 8 питомцев с локальными фото):
 ```bash
 cd backend
 go run ./cmd/server
 ```
 
-3. Start the frontend in a second terminal:
+3. Во втором терминале запустите фронтенд:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Application URLs:
-- Frontend UI: `http://localhost:5173`
-- Admin panel: `http://localhost:5173/admin` (requires `ADMIN_PASSWORD`)
-- Backend API healthcheck: `http://localhost:8080/api/health`
+Адреса приложения:
+- Интерфейс фронтенда: `http://localhost:5173`
+- Админ-панель: `http://localhost:5173/admin` (требуется `ADMIN_PASSWORD`)
+- Проверка API бэкенда: `http://localhost:8080/api/health`
 
-Note: Vite proxies `/api` and `/uploads` requests to `http://localhost:8080` automatically during local development.
+Примечание: при локальном запуске Vite автоматически проксирует `/api` и `/uploads` на `http://localhost:8080`.
 
-## Environment Variables
+## Переменные окружения
 
-Configured via `.env` or shell environment (see `.env.example`):
+Задаются через `.env` или переменные окружения оболочки (см. `.env.example`):
 
-| Variable | Default | Description |
+| Переменная | По умолчанию | Описание |
 | --- | --- | --- |
-| `PORT` | `8080` | Backend HTTP server port |
-| `DB_PATH` | `./data/daylapu.db` | Path to persistent SQLite database file |
-| `UPLOAD_DIR` | `./uploads` | Directory for uploaded pet photos and receipts |
-| `SEED_ASSETS_DIR` | `./seed_assets` | Directory containing initial seed pet photos |
-| `CORS_ORIGINS` | `http://localhost:5173` | Allowed CORS origins (comma-separated) |
-| `ADMIN_USERNAME` | `admin` | Admin login username |
-| `ADMIN_PASSWORD` | `""` (disabled) | Admin login password (empty disables `/api/admin/*` with `503`) |
-| `ADMIN_SESSION_TTL` | `24h` | Admin bearer session lifetime |
-| `VITE_API_URL` | `/api` | Frontend API base path |
-| `VITE_CURRENCY` | `BYN` | Display currency code |
-| `FRONTEND_PORT` | `80` | Host port for Docker Compose frontend |
-| `BACKEND_PORT` | `8080` | Host port for Docker Compose backend |
+| `PORT` | `8080` | Порт HTTP-сервера бэкенда |
+| `DB_PATH` | `./data/daylapu.db` | Путь к постоянному файлу базы данных SQLite |
+| `UPLOAD_DIR` | `./uploads` | Каталог для загруженных фото питомцев и чеков |
+| `SEED_ASSETS_DIR` | `./seed_assets` | Каталог с исходными фото для начального наполнения |
+| `CORS_ORIGINS` | `http://localhost:5173` | Разрешённые источники CORS (через запятую) |
+| `ADMIN_USERNAME` | `admin` | Логин администратора |
+| `ADMIN_PASSWORD` | `""` (выключено) | Пароль администратора (если пустой, `/api/admin/*` возвращает `503`) |
+| `ADMIN_SESSION_TTL` | `24h` | Время жизни bearer-сессии администратора |
+| `VITE_API_URL` | `/api` | Базовый путь API для фронтенда |
+| `VITE_CURRENCY` | `BYN` | Код отображаемой валюты |
+| `FRONTEND_PORT` | `80` | Внешний порт фронтенда для Docker Compose |
+| `BACKEND_PORT` | `8080` | Внешний порт бэкенда для Docker Compose |
 
-## API Endpoints
+## Эндпоинты API
 
-- `GET /api/health` - Service and SQLite database health check
-- `GET /api/pets` - List pets (`species`, `status`, `urgent`, `q`)
-- `GET /api/pets/{id}` - Pet details with linked donations, expenses, and adoption request count (no applicant contacts)
-- `POST /api/pets` - Create a new pet fundraising card
-- `POST /api/pets/{id}/adopt` - Submit an adoption interest request for a pet
-- `POST /api/uploads` - Upload JPEG/PNG/WebP image (max 20 MB, full decode check, compressed to max 1600 px)
-- `POST /api/donations` - Create a donation and atomically update pet/global totals (auto-closes goal when reached)
-- `GET /api/donations` - Recent public donation feed
-- `GET /api/expenses` - List charity expenses (`category`, `pet_id`)
-- `POST /api/expenses` - Add an expense entry to the transparency ledger
-- `GET /api/summary` - Live fundraising totals and expense breakdown by category
-- `GET /api/reports/export.csv` - Download UTF-8 CSV financial report
-- `/api/admin/*` - Protected admin API (auth, overview, pets/expenses/donations/adoption-requests management). Full contract: [ADMIN_SPEC.md](ADMIN_SPEC.md) ([RU](ADMIN_SPEC_RU.md))
+- `GET /api/health` — проверка состояния сервиса и SQLite
+- `GET /api/pets` — список питомцев (`species`, `status`, `urgent`, `q`)
+- `GET /api/pets/{id}` — карточка питомца со связанными донатами, расходами и числом заявок на усыновление (без контактов)
+- `POST /api/pets` — создание новой карточки питомца
+- `POST /api/pets/{id}/adopt` — отправка заявки о намерении забрать питомца в семью
+- `POST /api/uploads` — загрузка изображения JPEG/PNG/WebP (до 20 МБ, проверка декодирования, сжатие до 1600 px)
+- `POST /api/donations` — создание пожертвования с атомарным обновлением итогов и авто-закрытием сбора
+- `GET /api/donations` — лента последних публичных пожертвований
+- `GET /api/expenses` — список расходов (`category`, `pet_id`)
+- `POST /api/expenses` — добавление записи о расходе в реестр
+- `GET /api/summary` — актуальные итоги сборов и разбивка расходов по категориям
+- `GET /api/reports/export.csv` — скачивание финансового отчёта в формате CSV (UTF-8)
+- `/api/admin/*` — защищённое админ-API (вход, сводка, управление питомцами, расходами, пожертвованиями и заявками). Подробная спецификация: [ADMIN_SPEC_RU.md](ADMIN_SPEC_RU.md) ([EN](ADMIN_SPEC.md))
 
-## Verification Scenario
+## Сценарий проверки
 
-1. Start backend and frontend using either Quick Start section above (optionally set `ADMIN_PASSWORD` to verify `/admin`).
-2. Open `http://localhost:5173` (or `http://localhost` for Docker) and verify 8 seeded pets and live totals load.
-3. Add a new pet with a photo upload and fundraising goal.
-4. Open the pet page, submit an adoption interest request ("Забрать в семью"), and confirm the public request counter increments without displaying contact data.
-5. Submit a donation for the new pet and confirm its progress bar, donation feed, and global totals update immediately (reaching the goal closes the fundraiser automatically).
-6. Open `/reports`, inspect collected/spent/balance totals, category breakdown, expense ledger, and download `daylapu-report.csv`.
-7. (If `ADMIN_PASSWORD` is set) Open `/admin`, sign in, verify the submitted adoption request with contact details is visible, and add a new expense entry; confirm `/reports` updates immediately.
-8. Hard-refresh the browser page, stop the backend (`Ctrl+C`), start it again (`go run ./cmd/server` or `docker compose restart backend`), and reload.
-9. Confirm the new pet, adoption request, donation, expense, uploaded photo, and admin session remain intact.
+1. Запустите бэкенд и фронтенд по инструкции выше (для проверки админки задайте `ADMIN_PASSWORD`).
+2. Откройте `http://localhost:5173` (или `http://localhost` при запуске в Docker) и убедитесь, что загрузились 8 начальных питомцев и общие итоги.
+3. Добавьте нового питомца с загрузкой фотографии и целью сбора.
+4. Откройте карточку питомца, отправьте заявку через форму «Забрать в семью» и проверьте, что счётчик заявок увеличился, а контакты не отображаются публично.
+5. Сделайте пожертвование для нового питомца и убедитесь, что индикатор прогресса, лента пожертвований и общие итоги обновились сразу (при достижении цели сбор закрывается автоматически).
+6. Откройте `/reports`, проверьте суммы (собрано, потрачено, остаток), разбивку по категориям, реестр расходов и скачивание `daylapu-report.csv`.
+7. (Если задан `ADMIN_PASSWORD`) Откройте `/admin`, войдите, проверьте поступившую заявку с контактами и добавьте запись о расходе; убедитесь, что `/reports` сразу обновился.
+8. Принудительно обновите страницу, остановите бэкенд (`Ctrl+C`), запустите снова (`go run ./cmd/server` или `docker compose restart backend`) и перезагрузите браузер.
+9. Убедитесь, что созданный питомец, заявка на усыновление, пожертвование, расход, загруженное фото и админ-сессия сохранились.
 
-## Tests and Build Checks
+## Проверки и тесты
 
 ```bash
 cd backend && go vet ./... && go test -count=1 ./...
@@ -133,10 +132,10 @@ cd backend && go vet ./... && go test -count=1 ./...
 cd frontend && npm run build && npm run lint
 ```
 
-## Limitations and Roadmap
+## Ограничения и дорожная карта
 
-- Payment flow is simulated for hackathon demo purposes; no real bank card data is collected or processed.
-- Public user/donor accounts and multi-shelter roles are out of scope for the MVP; a single-admin shelter panel is available at `/admin` when `ADMIN_PASSWORD` is set.
-- In the current MVP API contract, `POST /api/pets` and `POST /api/expenses` remain open without authentication, while the UI button for adding expenses has been moved to `/admin`. Locking down public write endpoints behind roles/moderation is planned next.
-- Seeded pets use local image files in `/uploads`; fallback photos for newly created pets without an uploaded image point to `images.unsplash.com` (requires internet access).
-- Planned next steps: ERIP / payment gateway integration, shelter moderation and verification roles, authenticated write endpoints, automated receipt checks, and Telegram notifications when goals close or new pets arrive.
+- Платёжный процесс имитируется для демонстрации на хакатоне; реальные данные банковских карт не собираются и не обрабатываются.
+- Личный кабинет донора и мульти-роли для разных приютов не входят в MVP; доступна единая защищённая админ-панель приюта по адресу `/admin` (включается через `ADMIN_PASSWORD`).
+- В текущем MVP-контракте эндпоинты `POST /api/pets` и `POST /api/expenses` остаются открытыми без авторизации, хотя кнопка добавления расхода в интерфейсе перенесена в `/admin`. Закрытие публичных пишущих роутов через авторизацию и модерацию запланировано для продакшен-версии.
+- Начальные 8 питомцев используют локальные файлы из `/uploads`; заглушки по умолчанию для новых питомцев без фото хранятся локально (`/placeholders/*.png`), а предустановленные пресеты фото в форме используют `images.unsplash.com` (нужен доступ в интернет).
+- Дальнейшие шаги: интеграция с ЕРИП / платёжным шлюзом, роли и верификация приютов, закрытие пишущих роутов авторизацией, автоматическая проверка чеков и Telegram-уведомления о новых питомцах и закрытии сборов.
