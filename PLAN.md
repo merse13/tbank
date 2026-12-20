@@ -2,7 +2,7 @@
 
 Detailed execution blueprint for **Variant A (Transparent Animal Crowdfunding & Expense Tracker)** using **React + TypeScript**, **Go 1.22+**, and **SQLite (`modernc.org/sqlite`)** without Docker.
 
-All developers MUST follow the frozen API contract and schema in [AGENTS.md](AGENTS.md).
+All developers MUST follow the frozen API contract and schema in [AGENTS.md](AGENTS.md) and the detailed backend specification in [BACKEND_SPEC.md](BACKEND_SPEC.md).
 
 ---
 
@@ -26,7 +26,7 @@ All developers MUST follow the frozen API contract and schema in [AGENTS.md](AGE
   - [ ] Auto-create parent directory for `DB_PATH` and `UPLOAD_DIR`.
   - [ ] Open SQLite with `WAL`, `foreign_keys=ON`, `busy_timeout=5000`, `SetMaxOpenConns(1)`.
   - [ ] Run idempotent `CREATE TABLE IF NOT EXISTS` migrations for `pets`, `donations`, `expenses`.
-  - [ ] Implement idempotent seed (`COUNT(*) FROM pets == 0`): 6-8 realistic Russian-language shelter pets (cats, dogs, other; mix of urgent/open/closed), matching donations so `SUM(donations.amount) == SUM(pets.collected_amount)`, and 5-6 expenses across all categories (`medical`, `food`, `shelter`, `sterilization`).
+  - [ ] Implement idempotent seed (`COUNT(*) FROM pets == 0`): 8 realistic Russian-language shelter pets (cats, dogs, other; mix of urgent/open/closed), matching donations so `SUM(donations.amount WHERE pet_id = p.id) == p.collected_amount` for every pet, and 6 expenses across all 5 categories (`medical`, `food`, `shelter`, `sterilization`, `other`).
 
 #### 1.2 Middleware & Error Handling
 - [ ] Centralized JSON responder (`writeJSON`, `writeError`) returning `{ "error": { "code", "message" } }`.
@@ -41,7 +41,7 @@ All developers MUST follow the frozen API contract and schema in [AGENTS.md](AGE
 - [ ] `GET /api/pets` — supports `species`, `status`, `urgent`, `q` filters via parameterized SQL; returns `{ "items", "total" }` (always `[]`, never `null`).
 - [ ] `GET /api/pets/{id}` — returns pet + its `donations` (`DESC`) + its `expenses` (`DESC`); returns `404 NOT_FOUND` if missing.
 - [ ] `POST /api/pets` — validates all fields strictly per `AGENTS.md`, inserts with `collected_amount = 0, status = 'open'`, returns `201`.
-- [ ] `POST /api/donations` — validates payload, executes atomic SQLite transaction (verify pet exists -> insert donation -> increment `collected_amount` -> auto-set `status = 'closed'` if `collected_amount >= goal_amount`), returns `201` with `{ "donation", "pet", "summary" }`.
+- [ ] `POST /api/donations` — validates payload, executes atomic SQLite transaction (verify pet exists and is not already `closed` else `400 VALIDATION_ERROR` -> insert donation -> increment `collected_amount` -> auto-set `status = 'closed'` if `collected_amount >= goal_amount`), returns `201` with `{ "donation", "pet", "summary" }`.
 - [ ] `GET /api/donations` — returns recent donations joined with `pet_name` (`limit` default 20, max 100, optional `pet_id`).
 - [ ] `GET /api/expenses` & `POST /api/expenses` — filterable by `category` and `pet_id`; validates category enum, positive amount, valid date `YYYY-MM-DD`, optional `pet_id`; returns updated `summary` on POST.
 - [ ] `GET /api/summary` — live SQL aggregation (`total_collected`, `total_spent`, `balance`, `donations_count`, `pets_total`, `pets_closed`, `expenses_by_category`).

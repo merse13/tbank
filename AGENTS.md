@@ -163,7 +163,7 @@ Standard error codes: `VALIDATION_ERROR` (400), `NOT_FOUND` (404), `PAYLOAD_TOO_
        "is_urgent": true
      }
      ```
-   - Validation: `name` 2..80 chars, `species` in `cat|dog|other`, `age` 1..40 chars, `shelter_name` 2..80 chars, `description` 10..2000 chars, `goal_amount` 10..1000000, `photo_url` non-empty (starts with `/uploads/`, `/`, or `http://`/`https://`).
+   - Validation: `name` 2..80 chars, `species` in `cat|dog|other`, `age` 1..40 chars, `shelter_name` 2..80 chars, `description` 10..2000 chars, `goal_amount` 10..1000000, `photo_url` non-empty (single-slash relative path like `/uploads/...`, rejecting protocol-relative `//`, or `http://`/`https://`; reject `javascript:`, `data:`, and control chars).
    - `201`: `{ "pet": Pet }`
 
 5. **`POST /api/uploads`**
@@ -186,7 +186,7 @@ Standard error codes: `VALIDATION_ERROR` (400), `NOT_FOUND` (404), `PAYLOAD_TOO_
      ```
    - Validation: `pet_id` exists, `amount` `1..100000`, `donor_name` required (1..60 chars) unless `is_anonymous == true` (then store `"Аноним"`), `purpose` max 80 chars, `message` max 300 chars.
    - Single SQLite transaction:
-     1. Verify `pet_id` exists.
+     1. Verify `pet_id` exists (`404 NOT_FOUND` if missing) and is not already closed (`400 VALIDATION_ERROR`: `"Fundraiser is already closed"`). Overfunding is allowed only on the single donation that transitions `open -> closed`.
      2. Insert into `donations`.
      3. `UPDATE pets SET collected_amount = collected_amount + ?, status = CASE WHEN collected_amount + ? >= goal_amount THEN 'closed' ELSE status END WHERE id = ?`.
      4. Return updated `donation`, updated `pet`, and refreshed `summary`.
@@ -214,7 +214,7 @@ Standard error codes: `VALIDATION_ERROR` (400), `NOT_FOUND` (404), `PAYLOAD_TOO_
        "spent_at": "2026-12-20"
      }
      ```
-   - Validation: `category` in allowed enum, `title` 3..150 chars, `amount` `1..1000000`, `spent_at` valid `YYYY-MM-DD`, optional `pet_id` must exist if provided.
+   - Validation: `category` in allowed enum, `title` 3..150 chars, `amount` `1..1000000`, `spent_at` valid `YYYY-MM-DD`, optional `pet_id` must exist if provided, optional `receipt_url` follows the same URL rules as `photo_url`.
    - `201`: `{ "expense": ExpenseWithPet, "summary": Summary }`
 
 10. **`GET /api/summary`**
@@ -252,7 +252,7 @@ Standard error codes: `VALIDATION_ERROR` (400), `NOT_FOUND` (404), `PAYLOAD_TOO_
 
 ## 7. Team Ownership & Workflow
 
-See [PLAN.md](PLAN.md) for the full role-by-role task checklist and timeline.
+See [PLAN.md](PLAN.md) for the full role-by-role task checklist and timeline, and [BACKEND_SPEC.md](BACKEND_SPEC.md) for the detailed backend implementation specification.
 
 - **Backend Dev:** `backend/**`
 - **Frontend Core Dev:** `frontend/src/api/**`, `frontend/src/types/**`, `CatalogPage`, `PetDetailPage`, `AddPetPage`, `DonateModal`

@@ -20,7 +20,7 @@ The following decisions resolve ambiguities left open in `AGENTS.md` / `PLAN.md`
 
 ## 2. Tech Stack & Dependencies
 
-- **Go version:** `1.22+` (local machine has `go1.27.3 darwin/arm64`).
+- **Go version:** `go 1.22` in `go.mod` for team compatibility (Go `1.22+` toolchain required; local machine may run a newer minor version).
 - **Module path:** `github.com/merse13/tbank/backend`
 - **Dependencies (keep minimal):**
   - `modernc.org/sqlite` — pure-Go SQLite driver (zero CGO)
@@ -50,6 +50,7 @@ backend/
     ├── model/
     │   └── model.go             # Domain entities, DTOs, enums, error codes
     ├── repository/
+    │   ├── db.go                # Shared querier interface (*sql.DB / *sql.Tx)
     │   ├── pet.go               # Pet queries + filter builder
     │   ├── donation.go          # Atomic donation tx + feed query
     │   ├── expense.go           # Expense insert/list + pet existence check
@@ -181,11 +182,11 @@ Execution order (outermost -> innermost):
 2. **`RequestLogger`:** wraps `http.ResponseWriter` to capture status code, logs `method`, `path`, `status`, `duration_ms` via `slog.Info`.
 3. **`CORS`:**
    - Reads `CORS_ORIGINS`.
-   - If `Origin` matches an allowed origin (or `*`), sets:
-     - `Access-Control-Allow-Origin: <origin>`
+   - If `CORS_ORIGINS` contains `*`, set `Access-Control-Allow-Origin: *` (do not reflect arbitrary origins).
+   - Otherwise, if `Origin` matches an allowed origin, set `Access-Control-Allow-Origin: <origin>` and `Vary: Origin`.
+   - Set:
      - `Access-Control-Allow-Methods: GET, POST, OPTIONS`
      - `Access-Control-Allow-Headers: Content-Type, Accept`
-     - `Vary: Origin`
    - For `OPTIONS` preflight, responds `204 No Content`.
 
 ---
@@ -193,11 +194,12 @@ Execution order (outermost -> innermost):
 ## 8. Endpoint-by-Endpoint Specification
 
 ### General Request Handling
-- JSON request bodies limited to `1 MB` via `http.MaxBytesReader`.
-- Malformed JSON or trailing garbage -> `400 VALIDATION_ERROR`.
+- JSON request bodies limited to `1 MB` via `http.MaxBytesReader`; exceeding the limit (`*http.MaxBytesError`) returns `413 PAYLOAD_TOO_LARGE`.
+- Malformed JSON, wrong field types, or trailing garbage -> `400 VALIDATION_ERROR`. Unknown fields are ignored to avoid brittle client/server coupling.
+- Save trimmed string values (`strings.TrimSpace`) to SQLite for all validated text fields.
 - Invalid numeric `{id}` path param (`<= 0` or non-integer) -> `400 VALIDATION_ERROR`.
 - String length validation counts **Unicode runes** (`utf8.RuneCountInString(strings.TrimSpace(s))`), not raw UTF-8 bytes (critical for Cyrillic!).
-- Unknown API routes under `/api/` return JSON `404 NOT_FOUND` (not default plain-text Go 404).
+- Unknown API routes under `/api/` return JSON `404 NOT_FOUND` (not default plain-text Go 404). Register a catch-all `/api/` handler on `ServeMux` (and return JSON `405` or `404` for unsupported methods on matched `/api/` routes rather than plain text).
 
 ### 8.1 `GET /api/health`
 - Calls `db.PingContext(ctx)`.
@@ -231,14 +233,14 @@ Execution order (outermost -> innermost):
   - `age`: required, 1..40 runes
   - `shelter_name`: required, 2..80 runes
   - `description`: required, 10..2000 runes
-  - `photo_url`: required, trimmed non-empty, starts with `/uploads/`, `/`, `http://`, or `https://`, max 500 runes, reject `javascript:` / `data:` / control chars
+  - `photo_url`: required, validated via shared `validateMediaURL` — trimmed non-empty, max 500 runes, no control chars, allows only single-slash relative paths (e.g. `/uploads/...`, rejecting protocol-relative `//...`) or `http://` / `https://` URLs with a valid host (reject `javascript:`, `data:`, etc.).
   - `goal_amount`: required integer `10..1000000`
   - `is_urgent`: boolean (default `false`)
 - Server sets `collected_amount = 0`, `status = 'open'`, `created_at = now RFC3339 UTC`.
 - `201`: `{ "pet": Pet }`
 
 ### 8.5 `POST /api/uploads`
-- Enforce max request body `5 MB` (`5 << 20`, plus small multipart overhead e.g. `5<<20 + 64<<10` on `MaxBytesReader`, and check actual file size `<= 5 << 20`). Oversized -> `413 PAYLOAD_TOO_LARGE`.
+- Enforce max request body `5 MB` file limit (`5<<20 + 1<<20` overhead headroom on `MaxBytesReader`, plus check actual uploaded file size `<= 5<<20`). Oversized -> `413 PAYLOAD_TOO_LARGE`.
 - Expect `multipart/form-data`, field name `file`. Missing field or invalid multipart -> `400 VALIDATION_ERROR`.
 - Read up to first 512 bytes and call `http.DetectContentType`. Allowed MIME types:
   - `image/jpeg` -> `.jpg`
@@ -270,7 +272,7 @@ Execution order (outermost -> innermost):
   2. `INSERT INTO donations (pet_id, donor_name, is_anonymous, amount, purpose, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`.
   3. `UPDATE pets SET collected_amount = collected_amount + ?, status = CASE WHEN collected_amount + ? >= goal_amount THEN 'closed' ELSE status END WHERE id = ?`.
   4. Fetch updated `pet`.
-  5. Compute refreshed `summary` inside the same transaction (consistent snapshot).
+  5. Compute refreshed `summary` inside the same transaction via the shared `querier` interface (consistent snapshot; avoids `SQLITE_BUSY` with `SetMaxOpenConns(1)`).
   6. Commit.
 - `201`: `{ "donation": Donation, "pet": Pet, "summary": Summary }`
 
@@ -296,7 +298,7 @@ Execution order (outermost -> innermost):
   - `category`: required, `food|medical|shelter|sterilization|other`.
   - `title`: required, 3..150 runes.
   - `amount`: required integer `1..1000000`.
-  - `receipt_url`: optional string; if non-empty, must start with `/uploads/`, `/`, `http://`, or `https://`, max 500 runes.
+  - `receipt_url`: optional string; if non-empty, validated with the same shared `validateMediaURL` helper as `photo_url` (max 500 runes, no control chars, no `//`, no `javascript:` / `data:`).
   - `spent_at`: required valid date `YYYY-MM-DD` (validated via `time.Parse("2006-01-02", spentAt)`).
 - Insert row inside transaction, fetch `ExpenseWithPet` (with optional `pet_name`) and refreshed `Summary`, commit.
 - `201`: `{ "expense": ExpenseWithPet, "summary": Summary }`
@@ -320,8 +322,9 @@ Execution order (outermost -> innermost):
 - Write UTF-8 BOM `\xEF\xBB\xBF` first so Excel opens Cyrillic cleanly.
 - Header row: `type,date,pet_name,category_or_purpose,title_or_donor,amount_byn`
 - Rows: `UNION ALL` of donations (`type = 'donation'`, `date = substr(created_at, 1, 10)`, `amount_byn = positive`) and expenses (`type = 'expense'`, `date = spent_at`, `amount_byn = negative` e.g. `-120`).
-- Sort chronologically (`date DESC, created_at DESC`).
+- Sort chronologically (`date DESC, created_at DESC, type ASC, id DESC` for deterministic ordering when timestamps share the same second).
 - Use `encoding/csv.Writer` (proper RFC 4180 quoting/escaping for commas, quotes, newlines).
+- Neutralize CSV formula injection in text columns (`pet_name`, `category_or_purpose`, `title_or_donor`): if a cell starts with `=`, `+`, `-`, `@`, `\t`, or `\r`, prefix it with `'`. Do **not** prefix the numeric `amount_byn` column (expenses must stay negative numbers like `-120`).
 
 ---
 
@@ -345,6 +348,6 @@ The automated test suite must verify:
    - Accepts valid PNG/JPEG magic bytes (`201`), saves file to disk, serves via `GET /uploads/{filename}`.
    - Rejects non-image bytes (`415 UNSUPPORTED_MEDIA_TYPE`).
    - Rejects oversized payload (`413 PAYLOAD_TOO_LARGE`).
-   - `GET /uploads/../secret` rejected safely.
+   - Path traversal attempts rejected safely: raw `/uploads/../secret` (normalized to `301` by `http.ServeMux` before reaching the handler) and encoded `/uploads/%2e%2e/secret` (rejected by handler with `400` or `404`).
 10. `GET /api/reports/export.csv` starts with UTF-8 BOM, contains expected header, Cyrillic values, donations and negative expenses.
 11. `CORS` preflight `OPTIONS` returns `204` with expected headers for configured origin.
