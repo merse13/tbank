@@ -88,7 +88,7 @@ export function PhotoUploader({
             <img
               src={previewUrl}
               alt={value.trim() ? 'Предпросмотр фото питомца' : 'Фото по умолчанию для выбранного вида'}
-              className="max-h-60 w-full object-cover"
+              className="mx-auto max-h-60 w-full object-contain"
             />
           </div>
           {!value.trim() && (
