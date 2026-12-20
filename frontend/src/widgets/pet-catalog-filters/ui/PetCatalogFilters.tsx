@@ -101,7 +101,7 @@ export function PetCatalogFilters({
         <div
           role="group"
           aria-label="Вид животного"
-          className="inline-flex flex-wrap gap-1 rounded-xl bg-[#F3F2EE] p-1"
+          className="no-scrollbar flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-xl bg-[#F3F2EE] p-1"
         >
           {SPECIES_OPTIONS.map((opt) => {
             const active = species === opt.value
@@ -110,7 +110,7 @@ export function PetCatalogFilters({
                 key={opt.label}
                 type="button"
                 onClick={() => onSpeciesChange(opt.value)}
-                className={`min-h-[36px] rounded-lg px-3.5 text-sm font-medium transition-colors ${
+                className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-colors ${
                   active
                     ? 'bg-white text-[#141517] shadow-xs'
                     : 'text-[#5C6066] hover:text-[#141517]'
