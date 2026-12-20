@@ -24,7 +24,7 @@ const SPECIES_OPTIONS: { value: Species; label: string }[] = [
 ]
 
 const STATUS_OPTIONS: { value: PetStatus | ''; label: string }[] = [
-  { value: '', label: 'Все сборы' },
+  { value: '', label: 'Сборы' },
   { value: 'open', label: 'Открытые' },
   { value: 'closed', label: 'Закрытые' },
 ]
