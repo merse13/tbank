@@ -66,21 +66,21 @@ export function ExpenseBreakdown({
               return (
                 <li
                   key={item.category}
-                  className="flex items-center justify-between gap-4 py-2.5 text-sm first:pt-0 last:pb-0 tabular-nums"
+                  className="flex items-center justify-between gap-2.5 py-2.5 text-sm first:pt-0 last:pb-0 tabular-nums sm:gap-4"
                 >
-                  <span className="flex items-center gap-2.5 font-medium text-[#141517]">
+                  <span className="flex min-w-0 items-center gap-2.5 font-medium text-[#141517]">
                     <span
                       className="h-2.5 w-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: CATEGORY_COLORS[item.category] }}
                       aria-hidden="true"
                     />
-                    {CATEGORY_LABELS[item.category]}
+                    <span className="truncate">{CATEGORY_LABELS[item.category]}</span>
                   </span>
-                  <span className="flex items-baseline gap-3">
+                  <span className="flex shrink-0 items-baseline gap-2 whitespace-nowrap sm:gap-3">
                     <strong className="font-semibold text-[#141517]">
                       {formatBYN(item.amount)}
                     </strong>
-                    <span className="w-10 text-right text-xs text-[#5C6066]">
+                    <span className="w-9 text-right text-xs text-[#5C6066] sm:w-10">
                       {share}%
                     </span>
                   </span>
