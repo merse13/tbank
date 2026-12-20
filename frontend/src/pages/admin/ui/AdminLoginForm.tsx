@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, Eye, EyeOff, Loader2, Lock, PawPrint } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Eye, EyeOff, Loader2, Lock } from 'lucide-react'
 import { ApiError } from '@/shared/api'
 import { adminLogin, type AdminLoginResponse } from '@/entities/admin'
 
@@ -63,10 +63,15 @@ export function AdminLoginForm({
         <div className="flex items-center justify-between">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-base font-semibold tracking-[-0.02em] text-[#141517]"
+            className="group inline-flex items-center gap-2.5 text-base font-semibold tracking-[-0.02em] text-[#141517]"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFDD2D] text-[#141517]">
-              <PawPrint className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFDD2D] p-1 transition-transform duration-200 group-hover:scale-105">
+              <img
+                src="/logo-mark.svg"
+                alt=""
+                aria-hidden="true"
+                className="h-full w-full object-contain"
+              />
             </span>
             <span>Дай лапу</span>
           </Link>
