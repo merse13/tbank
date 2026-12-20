@@ -22,6 +22,9 @@ const (
 )
 
 var (
+	calendarYearPattern = regexp.MustCompile(
+		`(?i)(?:(?:^|[^\p{L}\d])(?:19|20)\d{2}\s*г\.?\s*р\.?|(?:^|[^\p{L}\d])в\s+(?:19|20)\d{2}(?:\s*(?:г\.?|году))?(?:$|[^\p{L}\d]))`,
+	)
 	ageRangePattern = regexp.MustCompile(
 		`(?i)(?:^|[^\p{L}\d\-−])(\d+(?:[.,]\d+)?)\s*[-–—]\s*(\d+(?:[.,]\d+)?)\s*(месяц(?:ев|а)?|мес\.?|months?|mos?|недел[ьяию]|нед\.?|weeks?|год(?:а|ов)?|лет|г\.?|years?|yrs?|дней|дня|день|days?|дн\.?|м\.?|y|d)?`,
 	)
@@ -132,8 +135,11 @@ func validatePetAge(species, raw string) error {
 	var totalYears float64
 	var sawNumber bool
 
+	// Ignore explicit calendar-year notes (e.g. "2024 г.р.", "найден в 2025").
+	sanitized := calendarYearPattern.ReplaceAllString(raw, " ")
+
 	// Evaluate explicit ranges like "15-20 лет" using their upper bound instead of summing both ends.
-	remaining := ageRangePattern.ReplaceAllStringFunc(raw, func(segment string) string {
+	remaining := ageRangePattern.ReplaceAllStringFunc(sanitized, func(segment string) string {
 		m := ageRangePattern.FindStringSubmatch(segment)
 		if len(m) < 4 {
 			return segment

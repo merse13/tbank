@@ -25,8 +25,9 @@ export function PhotoUploader({
     if (!file) return
 
     setUploadError(null)
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError('Размер файла не должен превышать 5 МБ.')
+    if (file.size > 20 * 1024 * 1024) {
+      setUploadError('Размер файла не должен превышать 20 МБ.')
+      e.target.value = ''
       return
     }
 
@@ -39,9 +40,10 @@ export function PhotoUploader({
       setUploadError(
         err instanceof ApiError
           ? err.message
-          : 'Не удалось загрузить фото. Попробуйте вставить ссылку или оставьте поле пустым.',
+          : 'Не удалось загрузить фото. Попробуйте ещё раз или оставьте фото по умолчанию.',
       )
     } finally {
+      e.target.value = ''
       setUploading(false)
       onUploadingChange?.(false)
     }

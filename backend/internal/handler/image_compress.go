@@ -93,10 +93,6 @@ func processAndSaveImage(tempPath, uploadDir string, rawSize int64) (processedIm
 		return processedImage{}, errInvalidImage
 	}
 
-	if mimeType == "image/jpeg" && orientation != 1 {
-		img = applyEXIFOrientation(img, orientation)
-	}
-
 	outExt := ".jpg"
 	preserveAlpha := false
 	switch mimeType {
@@ -112,6 +108,10 @@ func processAndSaveImage(tempPath, uploadDir string, rawSize int64) (processedIm
 	}
 
 	img = resizeDownIfNeeded(img, preserveAlpha)
+	// Rotate after downscaling so large phone JPEGs use far less RAM and CPU.
+	if mimeType == "image/jpeg" && orientation != 1 {
+		img = applyEXIFOrientation(img, orientation)
+	}
 	bounds := img.Bounds()
 
 	filename := uuid.NewString() + outExt

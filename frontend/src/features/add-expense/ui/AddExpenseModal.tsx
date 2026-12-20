@@ -64,8 +64,9 @@ export function AddExpenseModal({
     const file = e.target.files?.[0]
     if (!file) return
     setError(null)
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Размер файла чека не должен превышать 5 МБ.')
+    if (file.size > 20 * 1024 * 1024) {
+      setError('Размер файла чека не должен превышать 20 МБ.')
+      e.target.value = ''
       return
     }
     setUploading(true)
@@ -79,6 +80,7 @@ export function AddExpenseModal({
           : 'Не удалось загрузить изображение чека.',
       )
     } finally {
+      e.target.value = ''
       setUploading(false)
     }
   }
