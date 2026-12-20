@@ -49,11 +49,10 @@ export function AppShell() {
 
           <Link
             to="/add-pet"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FFDD2D] px-3.5 py-2 text-sm font-semibold text-[#141517] transition-colors hover:bg-[#F5CF1B] sm:px-4"
+            className="hidden min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FFDD2D] px-4 py-2 text-sm font-semibold text-[#141517] transition-colors hover:bg-[#F5CF1B] sm:inline-flex"
           >
             <Plus className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
-            <span className="hidden sm:inline">Добавить питомца</span>
-            <span className="sm:hidden">Питомец</span>
+            <span>Добавить питомца</span>
           </Link>
         </div>
       </header>
