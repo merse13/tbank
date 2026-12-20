@@ -22,7 +22,28 @@ Web platform for animal shelter crowdfunding and transparent charity reporting. 
 - Go 1.22+
 - Node.js 20+ and npm
 
-## Quick Start
+## Quick Start (Docker)
+
+Run backend + frontend together with a single command (no `.env` file required):
+```bash
+docker compose up --build
+```
+
+Application URLs:
+- Frontend UI: `http://localhost` (override host port via `FRONTEND_PORT=3000 docker compose up --build`)
+- Backend API healthcheck: `http://localhost:8080/api/health` (override via `BACKEND_PORT`)
+
+Data persists in named Docker volumes (`daylapu_data`, `daylapu_uploads`). To stop containers while keeping data:
+```bash
+docker compose down
+```
+
+To reset the database and uploaded files back to the initial seed:
+```bash
+docker compose down -v
+```
+
+## Quick Start (Local, without Docker)
 
 1. Create environment file from example:
 ```bash

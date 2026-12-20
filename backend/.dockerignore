@@ -1,0 +1,11 @@
+data/
+uploads/
+bin/
+tmp/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+*.log
+.DS_Store
