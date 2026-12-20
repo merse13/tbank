@@ -174,7 +174,7 @@ func validatePetAge(species, raw string) error {
 		}
 		sawNumber = true
 		if val < 0 {
-			return validationError("age must be greater than 0")
+			return validationError("Возраст должен быть больше 0.")
 		}
 		totalYears += ageToYears(val, m[2])
 	}
@@ -183,21 +183,21 @@ func validatePetAge(species, raw string) error {
 		return nil
 	}
 	if totalYears <= 0 {
-		return validationError("age must be greater than 0")
+		return validationError("Возраст должен быть больше 0.")
 	}
 
 	switch species {
 	case model.SpeciesDog:
 		if totalYears > maxDogAgeYears+ageEpsilon {
-			return validationError(fmt.Sprintf("age for a dog must not exceed %.0f years", maxDogAgeYears))
+			return validationError(fmt.Sprintf("Возраст собаки не должен превышать %.0f лет.", maxDogAgeYears))
 		}
 	case model.SpeciesCat:
 		if totalYears > maxCatAgeYears+ageEpsilon {
-			return validationError(fmt.Sprintf("age for a cat must not exceed %.0f years", maxCatAgeYears))
+			return validationError(fmt.Sprintf("Возраст кота не должен превышать %.0f лет.", maxCatAgeYears))
 		}
 	default:
 		if totalYears > maxOtherYears+ageEpsilon {
-			return validationError(fmt.Sprintf("age must not exceed %.0f years", maxOtherYears))
+			return validationError(fmt.Sprintf("Возраст не должен превышать %.0f лет.", maxOtherYears))
 		}
 	}
 	return nil
