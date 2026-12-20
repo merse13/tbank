@@ -174,8 +174,8 @@ export function AdminPetsTab({
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 rounded-2xl border border-[#E6E3DC] bg-white p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1">
+        <div className="flex flex-nowrap items-center gap-2">
+          <div className="relative min-w-0 flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#787C82]"
               aria-hidden="true"
@@ -202,20 +202,22 @@ export function AdminPetsTab({
           <button
             type="button"
             onClick={onCreatePet}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FFDD2D] px-4 text-sm font-semibold text-[#141517] transition-colors hover:bg-[#F5CF1B]"
+            aria-label="Добавить питомца"
+            title="Добавить питомца"
+            className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FFDD2D] text-sm font-semibold text-[#141517] transition-colors hover:bg-[#F5CF1B] sm:w-auto sm:px-4"
           >
             <Plus className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
-            Добавить питомца
+            <span className="hidden sm:inline">Добавить питомца</span>
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-nowrap items-center gap-2">
           <Select<Species | ''>
             ariaLabel="Фильтр по виду"
             value={speciesFilter}
             onChange={setSpeciesFilter}
-            className="w-36"
-            buttonClassName="!min-h-[40px] !text-xs font-medium"
+            className="min-w-0 flex-1 sm:w-36 sm:flex-none"
+            buttonClassName="!min-h-[40px] !px-2.5 !text-xs font-medium whitespace-nowrap sm:!px-3.5"
             options={[
               { value: '', label: 'Все виды' },
               { value: 'cat', label: 'Коты' },
@@ -228,8 +230,8 @@ export function AdminPetsTab({
             ariaLabel="Фильтр по статусу"
             value={statusFilter}
             onChange={setStatusFilter}
-            className="w-40"
-            buttonClassName="!min-h-[40px] !text-xs font-medium"
+            className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+            buttonClassName="!min-h-[40px] !px-2.5 !text-xs font-medium whitespace-nowrap sm:!px-3.5"
             options={[
               { value: '', label: 'Все статусы' },
               { value: 'open', label: 'Открытые' },
@@ -240,15 +242,17 @@ export function AdminPetsTab({
           <button
             type="button"
             aria-pressed={urgentOnly}
+            aria-label="Только срочные"
+            title="Только срочные"
             onClick={() => setUrgentOnly((prev) => !prev)}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-colors ${
+            className={`inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition-colors sm:w-auto sm:px-3.5 ${
               urgentOnly
                 ? 'border-[#C81E1E] bg-[#FDECEC] text-[#B42318]'
                 : 'border-[#D4D0C7] bg-white text-[#141517] hover:bg-[#F7F6F2]'
             }`}
           >
-            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-            Только срочные
+            <Flame className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+            <span className="hidden whitespace-nowrap sm:inline">Только срочные</span>
           </button>
 
           {hasFilters && (
@@ -260,12 +264,31 @@ export function AdminPetsTab({
                 setUrgentOnly(false)
                 setSearchInput('')
               }}
-              className="text-xs font-medium text-[#5C6066] underline decoration-[#D4D0C7] underline-offset-4 hover:text-[#141517]"
+              aria-label="Сбросить фильтры"
+              title="Сбросить фильтры"
+              className="hidden text-xs font-medium text-[#5C6066] underline decoration-[#D4D0C7] underline-offset-4 hover:text-[#141517] sm:ml-auto sm:inline"
             >
               Сбросить
             </button>
           )}
         </div>
+
+        {hasFilters && (
+          <div className="flex justify-end sm:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setSpeciesFilter('')
+                setStatusFilter('')
+                setUrgentOnly(false)
+                setSearchInput('')
+              }}
+              className="text-xs font-medium text-[#5C6066] underline decoration-[#D4D0C7] underline-offset-4 hover:text-[#141517]"
+            >
+              Сбросить фильтры
+            </button>
+          </div>
+        )}
       </div>
 
       {error && <ErrorBanner message={error} onRetry={onRetry} />}
