@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Download, Plus, X } from 'lucide-react'
+import { Download, X } from 'lucide-react'
 import { ApiError } from '@/shared/api'
-import { useToast } from '@/shared/lib'
 import { EmptyState, ErrorBanner, Select } from '@/shared/ui'
-import { getPets, type Pet } from '@/entities/pet'
 import {
   DonationRow,
   getDonations,
@@ -15,7 +13,6 @@ import {
   type ExpenseWithPet,
 } from '@/entities/expense'
 import { getExportCsvUrl, getSummary, type Summary } from '@/entities/summary'
-import { AddExpenseModal } from '@/features/add-expense'
 import { FinancialSummary } from '@/widgets/financial-summary'
 import { ExpenseBreakdown } from '@/widgets/expense-breakdown'
 import { ExpenseLedger } from '@/widgets/expense-ledger'
@@ -29,12 +26,9 @@ const EXPENSE_CATEGORY_FILTERS: { value: ExpenseCategory; label: string }[] = [
 ]
 
 export function ReportsPage() {
-  const { showToast } = useToast()
-
   const [summary, setSummary] = useState<Summary | null>(null)
   const [expenses, setExpenses] = useState<ExpenseWithPet[]>([])
   const [donations, setDonations] = useState<DonationWithPet[]>([])
-  const [pets, setPets] = useState<Pet[]>([])
 
   const [selectedCategory, setSelectedCategory] = useState<
     ExpenseCategory | ''
@@ -42,7 +36,6 @@ export function ReportsPage() {
   const [activeSection, setActiveSection] = useState<'expenses' | 'donations'>(
     'expenses',
   )
-  const [addExpenseOpen, setAddExpenseOpen] = useState<boolean>(false)
 
   const [loadingMain, setLoadingMain] = useState<boolean>(true)
   const [loadingExpenses, setLoadingExpenses] = useState<boolean>(true)
@@ -52,14 +45,12 @@ export function ReportsPage() {
     setLoadingMain(true)
     setError(null)
     try {
-      const [summaryData, donationsData, petsData] = await Promise.all([
+      const [summaryData, donationsData] = await Promise.all([
         getSummary(),
         getDonations(20),
-        getPets(),
       ])
       setSummary(summaryData)
       setDonations(donationsData.items)
-      setPets(petsData.items)
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -111,24 +102,14 @@ export function ReportsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <a
-            href={getExportCsvUrl()}
-            download="daylapu-report.csv"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#D4D0C7] bg-white px-4 text-sm font-medium text-[#141517] transition-colors hover:bg-[#FAF9F6]"
-          >
-            <Download className="h-4 w-4 text-[#5C6066]" aria-hidden="true" />
-            Экспорт CSV
-          </a>
-          <button
-            type="button"
-            onClick={() => setAddExpenseOpen(true)}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#FFDD2D] px-4 text-sm font-semibold text-[#141517] transition-colors hover:bg-[#F5CF1B]"
-          >
-            <Plus className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
-            Добавить расход
-          </button>
-        </div>
+        <a
+          href={getExportCsvUrl()}
+          download="daylapu-report.csv"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#D4D0C7] bg-white px-4 text-sm font-medium text-[#141517] transition-colors hover:bg-[#FAF9F6]"
+        >
+          <Download className="h-4 w-4 text-[#5C6066]" aria-hidden="true" />
+          Экспорт CSV
+        </a>
       </section>
 
       {error && (
@@ -231,21 +212,6 @@ export function ReportsPage() {
           </ul>
         )}
       </section>
-
-      <AddExpenseModal
-        open={addExpenseOpen}
-        pets={pets}
-        onClose={() => setAddExpenseOpen(false)}
-        onSuccess={({ expense, summary: updatedSummary }) => {
-          setSummary(updatedSummary)
-          if (!selectedCategory || selectedCategory === expense.category) {
-            setExpenses((prev) => [expense, ...prev])
-          } else {
-            void loadExpenses()
-          }
-          showToast(`Расход «${expense.title}» добавлен в отчёт.`)
-        }}
-      />
     </div>
   )
 }
