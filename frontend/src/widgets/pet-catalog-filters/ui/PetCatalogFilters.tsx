@@ -1,4 +1,5 @@
 import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { Select } from '@/shared/ui'
 import type { PetStatus, Species } from '@/entities/pet'
 
 interface PetCatalogFiltersProps {
@@ -75,18 +76,14 @@ export function PetCatalogFilters({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Статус сбора"
+          <Select<PetStatus | ''>
+            ariaLabel="Статус сбора"
             value={status}
-            onChange={(e) => onStatusChange(e.target.value as PetStatus | '')}
-            className="min-h-[44px] rounded-xl border border-[#D4D0C7] bg-white px-3.5 text-sm font-medium text-[#141517] focus:border-[#141517] focus:outline-none"
-          >
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt.label} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            onChange={onStatusChange}
+            options={STATUS_OPTIONS}
+            className="min-w-[150px]"
+            buttonClassName="font-medium"
+          />
 
           <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#D4D0C7] bg-white px-3.5 text-sm font-medium text-[#141517] select-none transition-colors hover:bg-[#F7F6F2]">
             <input

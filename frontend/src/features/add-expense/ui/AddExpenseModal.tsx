@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { CheckCircle2, ImagePlus, Loader2, X } from 'lucide-react'
 import { ApiError, uploadImage } from '@/shared/api'
 import { todayISO } from '@/shared/lib'
+import { Select } from '@/shared/ui'
 import { CATEGORY_LABELS, type ExpenseCategory } from '@/entities/expense'
 import type { Pet } from '@/entities/pet'
 import { createExpense, type CreateExpenseResult } from '../api/addExpenseApi'
@@ -172,18 +173,17 @@ export function AddExpenseModal({
               >
                 Категория
               </label>
-              <select
+              <Select<ExpenseCategory>
                 id="expense-category"
+                ariaLabel="Категория"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#D4D0C7] bg-white px-3.5 text-sm text-[#141517] focus:border-[#141517] focus:outline-none"
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {CATEGORY_LABELS[cat]}
-                  </option>
-                ))}
-              </select>
+                onChange={setCategory}
+                className="mt-1.5"
+                options={CATEGORIES.map((cat) => ({
+                  value: cat,
+                  label: CATEGORY_LABELS[cat],
+                }))}
+              />
             </div>
 
             <div>
@@ -193,19 +193,20 @@ export function AddExpenseModal({
               >
                 Питомец (необязательно)
               </label>
-              <select
+              <Select
                 id="expense-pet"
+                ariaLabel="Питомец"
                 value={petId}
-                onChange={(e) => setPetId(e.target.value)}
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#D4D0C7] bg-white px-3.5 text-sm text-[#141517] focus:border-[#141517] focus:outline-none"
-              >
-                <option value="">Общий расход приюта</option>
-                {pets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.shelter_name})
-                  </option>
-                ))}
-              </select>
+                onChange={setPetId}
+                className="mt-1.5"
+                options={[
+                  { value: '', label: 'Общий расход приюта' },
+                  ...pets.map((p) => ({
+                    value: String(p.id),
+                    label: `${p.name} (${p.shelter_name})`,
+                  })),
+                ]}
+              />
             </div>
           </div>
 

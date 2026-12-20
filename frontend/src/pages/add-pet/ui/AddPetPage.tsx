@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { ApiError } from '@/shared/api'
 import { useToast } from '@/shared/lib'
+import { Select } from '@/shared/ui'
 import { createPet, FALLBACK_PHOTOS, type Species } from '@/entities/pet'
 import { PhotoUploader } from '@/features/upload-photo'
 
@@ -163,16 +164,18 @@ export function AddPetPage() {
             >
               Вид
             </label>
-            <select
+            <Select<Species>
               id="pet-species"
+              ariaLabel="Вид"
               value={species}
-              onChange={(e) => setSpecies(e.target.value as Species)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#D4D0C7] bg-white px-3.5 text-sm text-[#141517] focus:border-[#141517] focus:outline-none"
-            >
-              <option value="cat">Кот</option>
-              <option value="dog">Собака</option>
-              <option value="other">Другие</option>
-            </select>
+              onChange={setSpecies}
+              className="mt-1.5"
+              options={[
+                { value: 'cat', label: 'Кот' },
+                { value: 'dog', label: 'Собака' },
+                { value: 'other', label: 'Другие' },
+              ]}
+            />
           </div>
         </div>
 
