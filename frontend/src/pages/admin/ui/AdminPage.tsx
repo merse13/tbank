@@ -399,6 +399,7 @@ export function AdminPage() {
             <button
               type="button"
               disabled={loggingOut}
+              aria-label="Выйти"
               onClick={handleLogout}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#E6E3DC] bg-white px-3 text-xs font-medium text-[#141517] transition-colors hover:border-[#F5C2C0] hover:bg-[#FDECEC] hover:text-[#B42318] sm:text-sm"
             >
@@ -465,7 +466,7 @@ export function AdminPage() {
             onStatusFilterChange={setAdoptionStatusFilter}
             onPetIdFilterChange={setAdoptionPetIdFilter}
             onDataChanged={handleDataChanged}
-            onUnauthorized={() => handleUnauthorized()}
+            onUnauthorized={handleUnauthorized}
           />
         )}
 
@@ -480,7 +481,7 @@ export function AdminPage() {
             onEditPet={openEditPet}
             onOpenPetAdoptions={handleOpenPetAdoptions}
             onDataChanged={handleDataChanged}
-            onUnauthorized={() => handleUnauthorized()}
+            onUnauthorized={handleUnauthorized}
           />
         )}
 
@@ -492,7 +493,7 @@ export function AdminPage() {
             onCreateExpense={openCreateExpense}
             onEditExpense={openEditExpense}
             onDataChanged={handleDataChanged}
-            onUnauthorized={() => handleUnauthorized()}
+            onUnauthorized={handleUnauthorized}
           />
         )}
 
@@ -501,7 +502,7 @@ export function AdminPage() {
             token={token}
             pets={pets}
             onDataChanged={handleDataChanged}
-            onUnauthorized={() => handleUnauthorized()}
+            onUnauthorized={handleUnauthorized}
           />
         )}
       </main>
@@ -511,7 +512,7 @@ export function AdminPage() {
         token={token}
         pet={editingPet}
         onClose={() => setPetModalOpen(false)}
-        onUnauthorized={() => handleUnauthorized()}
+        onUnauthorized={handleUnauthorized}
         onSuccess={(pet, mode) => {
           showToast(
             mode === 'create'
@@ -528,7 +529,7 @@ export function AdminPage() {
         expense={editingExpense}
         pets={pets}
         onClose={() => setExpenseModalOpen(false)}
-        onUnauthorized={() => handleUnauthorized()}
+        onUnauthorized={handleUnauthorized}
         onSuccess={(result, mode) => {
           showToast(
             mode === 'create'

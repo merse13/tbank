@@ -26,12 +26,14 @@ import {
 import { DonationRow, type Donation } from '@/entities/donation'
 import { CATEGORY_LABELS, type Expense } from '@/entities/expense'
 import { DonateModal } from '@/features/donate-to-pet'
+import { AdoptionForm } from './AdoptionForm'
 
 export function PetDetailPage() {
   const { id } = useParams()
   const { showToast } = useToast()
 
   const [pet, setPet] = useState<Pet | null>(null)
+  const [requestCount, setRequestCount] = useState(0)
   const [donations, setDonations] = useState<Donation[]>([])
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [loading, setLoading] = useState<boolean>(true)
@@ -56,6 +58,7 @@ export function PetDetailPage() {
     try {
       const data = await getPetById(petId)
       setPet(data.pet)
+      setRequestCount(data.adoption_requests_count)
       setDonations(data.donations)
       setExpenses(data.expenses)
       setImgSrc(data.pet.photo_url || FALLBACK_PHOTOS[data.pet.species])
@@ -181,8 +184,7 @@ export function PetDetailPage() {
               <div className="flex items-center gap-2.5 rounded-xl bg-[#EAF6EE] px-4 py-3 text-sm font-medium text-[#15803D]">
                 <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>
-                  Нужная сумма собрана. Ниже — все пожертвования и подтверждённые
-                  расходы.
+                  Нужная сумма собрана. Ниже можно посмотреть пожертвования и расходы.
                 </span>
               </div>
             ) : (
@@ -195,6 +197,7 @@ export function PetDetailPage() {
                 Поддержать питомца
               </button>
             )}
+            <AdoptionForm key={pet.id} petId={pet.id} count={requestCount} onSent={setRequestCount} />
           </div>
         </div>
       </section>
@@ -260,7 +263,7 @@ export function PetDetailPage() {
         ) : expenses.length === 0 ? (
           <EmptyState
             title="Расходы по питомцу ещё не добавлены"
-            description="Все подтверждённые расходы с чеками будут отображаться здесь и в общем отчёте."
+            description="Расходы на питомца появятся здесь и в общем отчёте."
           />
         ) : (
           <ul className="divide-y divide-[#ECEAE4] overflow-hidden rounded-2xl border border-[#E6E3DC] bg-white">

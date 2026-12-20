@@ -214,7 +214,7 @@ func TestSeedInvariantsAndRestartPersistence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reopen db: %v", err)
 	}
-	app.sqlDB = reopened
+	defer func() { _ = reopened.Close() }()
 
 	var afterCount int
 	if err := reopened.QueryRow("SELECT COUNT(*) FROM pets").Scan(&afterCount); err != nil {
@@ -658,6 +658,11 @@ func TestUploadsAndPathTraversal(t *testing.T) {
 	}
 	if !bytes.Equal(serveRec.Body.Bytes(), pngBytes) {
 		t.Fatalf("served bytes do not match uploaded PNG")
+	}
+
+	// A complete header alone must not qualify for small-image passthrough.
+	if rec := upload("incomplete.png", pngBytes[:33]); rec.Code != http.StatusBadRequest {
+		t.Fatalf("incomplete PNG status = %d, want 400", rec.Code)
 	}
 
 	// Small valid JPEG accepted and kept as .jpg.

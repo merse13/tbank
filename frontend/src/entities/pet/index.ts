@@ -9,3 +9,4 @@ export {
   type Species,
 } from './model/types'
 export { PetCard } from './ui/PetCard'
+export { requestAdoption } from './api/petApi'

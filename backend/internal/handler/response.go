@@ -15,6 +15,8 @@ import (
 const maxJSONBodyBytes = 1 << 20 // 1 MB
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
+	// API responses can contain session tokens, applicant contacts or live totals.
+	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(payload); err != nil {

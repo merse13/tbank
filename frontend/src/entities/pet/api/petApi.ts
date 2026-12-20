@@ -7,6 +7,7 @@ export interface PetDetailResponse {
   pet: Pet
   donations: Donation[]
   expenses: Expense[]
+  adoption_requests_count: number
 }
 
 export async function getPets(
@@ -34,7 +35,19 @@ export async function getPetById(id: number): Promise<PetDetailResponse> {
     pet: data.pet,
     donations: data.donations ?? [],
     expenses: data.expenses ?? [],
+    adoption_requests_count: data.adoption_requests_count ?? 0,
   }
+}
+
+export function requestAdoption(
+  petId: number,
+  input: { applicant_name: string; contact: string; message: string },
+) {
+  return request<{ adoption_requests_count: number }>(`/api/pets/${petId}/adopt`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
 }
 
 export async function createPet(input: CreatePetInput): Promise<{ pet: Pet }> {

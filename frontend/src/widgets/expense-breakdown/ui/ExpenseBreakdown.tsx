@@ -22,7 +22,7 @@ export function ExpenseBreakdown({
             Структура расходов
           </h2>
           <p className="mt-0.5 text-xs text-[#5C6066]">
-            Доли рассчитываются автоматически от суммы всех подтверждённых трат
+            Доли рассчитываются автоматически от суммы всех внесённых расходов
           </p>
         </div>
         <span className="text-sm font-semibold text-[#141517] tabular-nums">

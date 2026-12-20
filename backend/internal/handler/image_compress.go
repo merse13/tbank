@@ -70,6 +70,15 @@ func processAndSaveImage(tempPath, uploadDir string, rawSize int64) (processedIm
 		return processedImage{}, err
 	}
 
+	// Decode even small files so truncated images never reach the public gallery.
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return processedImage{}, fmt.Errorf("seek temp upload: %w", err)
+	}
+	img, _, err := image.Decode(f)
+	if err != nil {
+		return processedImage{}, errInvalidImage
+	}
+
 	if shouldPassthrough(mimeType, rawSize, cfg, orientation) {
 		filename := uuid.NewString() + ext
 		dstPath := filepath.Join(uploadDir, filename)
@@ -83,14 +92,6 @@ func processAndSaveImage(tempPath, uploadDir string, rawSize int64) (processedIm
 			Width:           cfg.Width,
 			Height:          cfg.Height,
 		}, nil
-	}
-
-	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		return processedImage{}, fmt.Errorf("seek temp upload: %w", err)
-	}
-	img, _, err := image.Decode(f)
-	if err != nil {
-		return processedImage{}, errInvalidImage
 	}
 
 	outExt := ".jpg"

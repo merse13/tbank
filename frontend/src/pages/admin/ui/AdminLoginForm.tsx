@@ -44,6 +44,8 @@ export function AdminLoginForm({
           )
         } else if (err.status === 401) {
           setError('Неверный логин или пароль. Проверьте данные и попробуйте снова.')
+        } else if (err.status === 429) {
+          setError('Слишком много попыток входа. Попробуйте снова через минуту.')
         } else {
           setError(err.message)
         }
