@@ -2,10 +2,14 @@ package handler
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
+	"github.com/merse13/tbank/backend/internal/middleware"
 	"github.com/merse13/tbank/backend/internal/model"
 	"github.com/merse13/tbank/backend/internal/service"
 )
@@ -58,6 +62,14 @@ func extractBearerToken(header string) (string, bool) {
 	return parts[1], true
 }
 
+func truncateForLog(s string, maxRunes int) string {
+	if maxRunes <= 0 || utf8.RuneCountInString(s) <= maxRunes {
+		return s
+	}
+	runes := []rune(s)
+	return string(runes[:maxRunes]) + "..."
+}
+
 func (h *adminHandler) login(w http.ResponseWriter, r *http.Request) {
 	var req model.AdminLoginRequest
 	if !decodeJSON(w, r, &req) {
@@ -66,10 +78,23 @@ func (h *adminHandler) login(w http.ResponseWriter, r *http.Request) {
 
 	result, err := h.auth.Login(r.Context(), req)
 	if err != nil {
+		var appErr *service.AppError
+		if errors.As(err, &appErr) && appErr.Code == model.ErrCodeUnauthorized {
+			slog.Warn(
+				"admin login failed",
+				"ip", middleware.ClientIP(r),
+				"username", truncateForLog(strings.TrimSpace(req.Username), 64),
+			)
+		}
 		writeServiceError(w, err)
 		return
 	}
 
+	slog.Info(
+		"admin login succeeded",
+		"ip", middleware.ClientIP(r),
+		"username", truncateForLog(result.Username, 64),
+	)
 	writeJSON(w, http.StatusOK, result)
 }
 

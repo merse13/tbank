@@ -44,6 +44,7 @@ const (
 	ErrCodePayloadTooLarge      = "PAYLOAD_TOO_LARGE"
 	ErrCodeUnsupportedMediaType = "UNSUPPORTED_MEDIA_TYPE"
 	ErrCodeInternal             = "INTERNAL_ERROR"
+	ErrCodeTooManyRequests      = "TOO_MANY_REQUESTS"
 	ErrCodeAdminDisabled        = "ADMIN_DISABLED"
 )
 

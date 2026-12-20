@@ -82,7 +82,8 @@ func NewHandler(deps Dependencies) http.Handler {
 	mux.HandleFunc("GET /api/reports/export.csv", reportH.exportCSV)
 
 	// Admin routes (auth required except /api/admin/login).
-	mux.HandleFunc("POST /api/admin/login", adminH.login)
+	loginRateLimit := middleware.RateLimit(10, time.Minute)
+	mux.Handle("POST /api/admin/login", loginRateLimit(http.HandlerFunc(adminH.login)))
 	mux.HandleFunc("POST /api/admin/logout", adminH.requireAuth(adminH.logout))
 	mux.HandleFunc("GET /api/admin/me", adminH.requireAuth(adminH.me))
 	mux.HandleFunc("GET /api/admin/overview", adminH.requireAuth(adminH.overview))
@@ -110,5 +111,5 @@ func NewHandler(deps Dependencies) http.Handler {
 	})
 
 	cors := middleware.CORS(deps.CORSOrigins)
-	return middleware.Recovery(middleware.RequestLogger(cors(mux)))
+	return middleware.Recovery(middleware.SecurityHeaders(middleware.RequestLogger(cors(mux))))
 }
