@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"bytes"
 	"errors"
 	"io"
 	"log/slog"
@@ -10,15 +9,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/google/uuid"
-
 	"github.com/merse13/tbank/backend/internal/model"
 )
 
 const (
-	maxUploadFileBytes    = 5 << 20 // 5 MB
-	maxUploadRequestBytes = maxUploadFileBytes + (1 << 20)
-	sniffHeaderBytes      = 512
+	maxUploadFileBytes      = 20 << 20 // 20 MB raw input
+	maxUploadRequestBytes   = maxUploadFileBytes + (1 << 20)
+	maxMultipartMemoryBytes = 4 << 20
+	sniffHeaderBytes        = 512
 )
 
 type uploadHandler struct {
@@ -27,10 +25,10 @@ type uploadHandler struct {
 
 func (h *uploadHandler) upload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUploadRequestBytes)
-	if err := r.ParseMultipartForm(maxUploadFileBytes); err != nil {
+	if err := r.ParseMultipartForm(maxMultipartMemoryBytes); err != nil {
 		var maxBytesErr *http.MaxBytesError
 		if errors.As(err, &maxBytesErr) {
-			writeError(w, http.StatusRequestEntityTooLarge, model.ErrCodePayloadTooLarge, "File exceeds 5 MB limit")
+			writeError(w, http.StatusRequestEntityTooLarge, model.ErrCodePayloadTooLarge, "File exceeds 20 MB limit")
 			return
 		}
 		writeError(w, http.StatusBadRequest, model.ErrCodeValidation, "Invalid multipart/form-data payload")
@@ -49,58 +47,63 @@ func (h *uploadHandler) upload(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = file.Close() }()
 
-	header := make([]byte, sniffHeaderBytes)
-	n, err := io.ReadFull(file, header)
-	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
-		slog.Error("failed reading upload header", "error", err)
-		writeError(w, http.StatusInternalServerError, model.ErrCodeInternal, "Failed to read uploaded file")
+	tempFile, err := os.CreateTemp(h.uploadDir, ".upload-*")
+	if err != nil {
+		slog.Error("failed creating temp upload file", "error", err)
+		writeError(w, http.StatusInternalServerError, model.ErrCodeInternal, "Failed to save uploaded file")
 		return
 	}
-	header = header[:n]
-	if n == 0 {
+	tempPath := tempFile.Name()
+	defer func() { _ = os.Remove(tempPath) }()
+
+	written, copyErr := io.Copy(tempFile, io.LimitReader(file, maxUploadFileBytes+1))
+	closeErr := tempFile.Close()
+	if copyErr != nil || closeErr != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(copyErr, &maxBytesErr) {
+			writeError(w, http.StatusRequestEntityTooLarge, model.ErrCodePayloadTooLarge, "File exceeds 20 MB limit")
+			return
+		}
+		slog.Error("failed buffering upload file", "write_error", copyErr, "close_error", closeErr)
+		writeError(w, http.StatusInternalServerError, model.ErrCodeInternal, "Failed to save uploaded file")
+		return
+	}
+	if written == 0 {
 		writeError(w, http.StatusBadRequest, model.ErrCodeValidation, "Uploaded file is empty")
 		return
 	}
-
-	mimeType := http.DetectContentType(header)
-	ext, ok := allowedImageExtension(mimeType)
-	if !ok {
-		writeError(
-			w,
-			http.StatusUnsupportedMediaType,
-			model.ErrCodeUnsupportedMediaType,
-			"Only JPEG, PNG, and WebP images are allowed",
-		)
-		return
-	}
-
-	filename := uuid.NewString() + ext
-	dstPath := filepath.Join(h.uploadDir, filename)
-
-	dst, err := os.OpenFile(dstPath, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o644)
-	if err != nil {
-		slog.Error("failed creating upload file", "error", err)
-		writeError(w, http.StatusInternalServerError, model.ErrCodeInternal, "Failed to save uploaded file")
-		return
-	}
-
-	combined := io.MultiReader(bytes.NewReader(header), file)
-	written, err := io.Copy(dst, io.LimitReader(combined, maxUploadFileBytes+1))
-	closeErr := dst.Close()
-	if err != nil || closeErr != nil {
-		_ = os.Remove(dstPath)
-		slog.Error("failed writing upload file", "write_error", err, "close_error", closeErr)
-		writeError(w, http.StatusInternalServerError, model.ErrCodeInternal, "Failed to save uploaded file")
-		return
-	}
 	if written > maxUploadFileBytes {
-		_ = os.Remove(dstPath)
-		writeError(w, http.StatusRequestEntityTooLarge, model.ErrCodePayloadTooLarge, "File exceeds 5 MB limit")
+		writeError(w, http.StatusRequestEntityTooLarge, model.ErrCodePayloadTooLarge, "File exceeds 20 MB limit")
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, map[string]string{
-		"url": "/uploads/" + filename,
+	result, err := processAndSaveImage(tempPath, h.uploadDir, written)
+	if err != nil {
+		switch {
+		case errors.Is(err, errUnsupportedMedia):
+			writeError(
+				w,
+				http.StatusUnsupportedMediaType,
+				model.ErrCodeUnsupportedMediaType,
+				"Only JPEG, PNG, and WebP images are allowed",
+			)
+		case errors.Is(err, errInvalidImage):
+			writeError(w, http.StatusBadRequest, model.ErrCodeValidation, "Invalid or corrupted image file")
+		case errors.Is(err, errImageTooLarge):
+			writeError(w, http.StatusBadRequest, model.ErrCodeValidation, "Image dimensions are too large")
+		default:
+			slog.Error("failed processing uploaded image", "error", err)
+			writeError(w, http.StatusInternalServerError, model.ErrCodeInternal, "Failed to process uploaded image")
+		}
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"url":              "/uploads/" + result.Filename,
+		"original_bytes":   result.OriginalBytes,
+		"compressed_bytes": result.CompressedBytes,
+		"width":            result.Width,
+		"height":           result.Height,
 	})
 }
 
@@ -143,7 +146,7 @@ func allowedImageExtension(mimeType string) (string, bool) {
 }
 
 func isSafeFilename(name string) bool {
-	if name == "" || name == "." || name == ".." {
+	if name == "" || name == "." || name == ".." || strings.HasPrefix(name, ".") {
 		return false
 	}
 	if strings.ContainsAny(name, `/\`) || strings.Contains(name, "\x00") || strings.Contains(name, "..") {

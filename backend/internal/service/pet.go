@@ -101,7 +101,7 @@ func (s *PetService) Create(ctx context.Context, req model.CreatePetRequest) (mo
 	if !isValidSpecies(req.Species) {
 		return model.Pet{}, validationError("species must be one of: cat, dog, other")
 	}
-	if err := validateRuneLength("age", req.Age, 1, 40); err != nil {
+	if err := validatePetAge(req.Species, req.Age); err != nil {
 		return model.Pet{}, err
 	}
 	if err := validateRuneLength("shelter_name", req.ShelterName, 2, 80); err != nil {

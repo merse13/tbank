@@ -29,7 +29,7 @@ A web platform for targeted animal shelter fundraising with live, auditable fina
 ## 2. Locked Tech Stack (No Docker)
 
 - **Frontend:** React 18+, TypeScript, Vite, Tailwind CSS, React Router (`react-router-dom`).
-- **Backend:** Go 1.22+, standard `net/http` (Go 1.22 method/path routing) or `go-chi/chi`, `log/slog`.
+- **Backend:** Go 1.26+, standard `net/http` (Go 1.22+ method/path routing), `log/slog`.
 - **Database:** SQLite via pure-Go `modernc.org/sqlite` (zero CGO, zero external services, persisted at `./data/daylapu.db`).
 - **Local Runtime (No Docker):**
   - Backend runs directly via `go run ./cmd/server` on `:8080`.
@@ -179,7 +179,7 @@ Standard error codes: `VALIDATION_ERROR` (400), `NOT_FOUND` (404), `PAYLOAD_TOO_
    - `201`: `{ "pet": Pet }`
 
 5. **`POST /api/uploads`**
-   - `multipart/form-data`, field name `file`, max size `5 MB` (enforce via `http.MaxBytesReader`).
+   - `multipart/form-data`, field name `file`, max size `20 MB` (enforce via `http.MaxBytesReader`), compressed server-side (max `1600px` longest side).
    - Detect actual MIME type via `http.DetectContentType` on first 512 bytes; allow only `image/jpeg`, `image/png`, `image/webp`.
    - Generate random UUID filename (`<uuid>.<ext>`), save to `UPLOAD_DIR`. Never trust client filename.
    - `201`: `{ "url": "/uploads/<uuid>.<ext>" }`

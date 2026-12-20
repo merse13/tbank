@@ -5,7 +5,7 @@ Web platform for animal shelter crowdfunding and transparent charity reporting. 
 ## Tech Stack
 
 - Frontend: React, TypeScript, Vite, Tailwind CSS
-- Backend: Go 1.22+ (REST API)
+- Backend: Go 1.26+ (REST API)
 - Database: SQLite (`modernc.org/sqlite`, persistent local file with automatic migrations and initial seed)
 
 ## Features
@@ -19,7 +19,7 @@ Web platform for animal shelter crowdfunding and transparent charity reporting. 
 
 ## Prerequisites
 
-- Go 1.22+
+- Go 1.26+
 - Node.js 20+ and npm
 
 ## Quick Start (Docker)
@@ -89,7 +89,7 @@ Configured via `.env` or shell environment (see `.env.example`):
 - `GET /api/pets/{id}` - Pet details with linked donations, expenses, and adoption request count
 - `POST /api/pets/{id}/adopt` - Submit an adoption interest request for a pet
 - `POST /api/pets` - Create a new pet fundraising card
-- `POST /api/uploads` - Upload JPEG/PNG/WebP image (max 5 MB)
+- `POST /api/uploads` - Upload JPEG/PNG/WebP image (max 20 MB, compressed server-side to max 1600 px)
 - `POST /api/donations` - Create a donation and atomically update pet/global totals
 - `GET /api/donations` - Recent public donation feed
 - `GET /api/expenses` - List charity expenses (`category`, `pet_id`)
